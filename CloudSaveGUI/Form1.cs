@@ -106,6 +106,7 @@ namespace CloudSaveGUI
         private void btnAdd_Click(object sender, EventArgs e)
         {
             Form2 f2 = new Form2();
+            f2.Text= "CloudSave [Añadir]";
             f2.ShowDialog();
         }
 
@@ -214,40 +215,34 @@ namespace CloudSaveGUI
             
             Form2 _f2 = new Form2();
             Control c = (Control)sender;
-            var data = db.Videogames.Where(g=>g.name==c.Text);
-            Videogame v = data.ToList().First();
+            var data1 = db.Videogames.Where(g=>g.name==c.Text);
+            Videogame v = data1.ToList().First();
             _jogo.Name = v.name;
             _jogo.Path = v.path;
             _jogo.PathSave = v.pathSave;
             _jogo.Id = v.id;
             _f2.LoadText(_jogo);
+            _f2.Text = "CloudSave [Modificar]";
             _f2.ShowDialog();
         }
 
-        static readonly CancellationTokenSource s_cts = new CancellationTokenSource();
-        private void btnEdit_Click(object sender, EventArgs e)
+        private async void btnEdit_ClickAsync(object sender, EventArgs e)
         {
-            
-            
+
+
             try
             {
                 hide_edit();
                 spinner.SizeMode = PictureBoxSizeMode.CenterImage;
                 spinner.Show();
-                ImagesAsync();
+                await ErasePicture();
+                await ImagesAsync();
                 spinner.Hide();
             }
-            catch(Exception exp)
+            catch (Exception exp)
             {
                 MessageBox.Show(exp.ToString());
             }
-            finally
-            {
-                s_cts.Dispose();
-            }
-
-
-
         }
 
         private void btnDrive_Click(object sender, EventArgs e)
@@ -273,7 +268,7 @@ namespace CloudSaveGUI
             Icons_drive(dr.ExistCloudSave());
         }
 
-        public void ErasePicture()
+        public async Task ErasePicture()
         {
             int i = 1;
             int index = panel1.Controls.IndexOfKey("pictureBox" + i);
@@ -285,37 +280,35 @@ namespace CloudSaveGUI
                 {
                     string s = "pictureBox" + i;
                     panel1.Controls.RemoveByKey(s);
-
                     i++;
                 } while (panel1.Controls.ContainsKey("pictureBox" + i));
             }
-            
+            //MessageBox.Show("Imagenes borradas");
                 
         }
-
+        int TJuegos = 0;
         
         public async Task ImagesAsync()
         {
-            s_cts.CancelAfter(3500);
-            ErasePicture();
-            var data = from g in db.Videogames
-                        select g;
 
+            var data = from g in db.Videogames
+                       select g;
+            
+            //MessageBox.Show(v3.name);
             if (data.Any())
             {
                     
-                Jogo j = new Jogo();
+                
                 Api api = new Api();
                 var igdb = api.getService();
                 int i = 1;
-
                 int x = 25;
                 int y = 1;
                 Control pictureBox = null;
 
                 foreach (Videogame v in data.ToList())
                 {
-
+                    Jogo j = new Jogo();
                     j.Id = v.id;
                     j.Name = v.name;
                     j.Path = v.path;
@@ -347,8 +340,10 @@ namespace CloudSaveGUI
                     j = new Jogo();
 
                 }
+                TJuegos = i;
                 pictureBox = null;
                 panel1.AutoScroll = true;
+                data = null;
             }
             else
             {
@@ -356,6 +351,74 @@ namespace CloudSaveGUI
                 show_buttons_main();
             }
                
+        }
+
+        private async void restartApp_Click(object sender, EventArgs e)
+        {
+            //await ErasePicture();
+            var data = from v in db.Videogames
+                       select v;
+
+            //MessageBox.Show(v3.name);
+            if (data.Any())
+            {
+
+                
+                Api api = new Api();
+                var igdb = api.getService();
+                int i = 1;
+                int x = 25;
+                int y = 1;
+                Control pictureBox = null;
+
+                foreach (Videogame v in data.ToList())
+                {
+                    Jogo j = new Jogo();
+                    j.Id = v.id;
+                    j.Name = v.name;
+                    j.Path = v.path;
+                    j.PathSave = v.pathSave;
+                    var games = await igdb.QueryAsync<Game>(IGDBClient.Endpoints.Games, query: $"search \"{j.Name}\"; fields artworks.image_id,id,name,cover.*;");
+                    //MessageBox.Show(j.Name);
+                    var game = games.First();
+                    j.Caratula = "https:" + game.Cover.Value.Url;
+                    //Console.WriteLine(j.Caratula);
+                    _jogo = j;
+                    panel1.Controls.Add(new PictureBox
+                    {
+                        Name = "pictureBox" + i,
+                        Text = j.Name,
+                        Size = new Size(16, 16),
+                        SizeMode = PictureBoxSizeMode.AutoSize,
+                        Location = new Point(x, y),
+                        ImageLocation = j.Caratula,
+                        Cursor = Cursors.Hand,
+
+                    });
+
+                    int index = panel1.Controls.IndexOfKey("pictureBox" + i);
+
+                    pictureBox = panel1.Controls[index];
+                    pictureBox.Click += this.PictureBox_Click;
+                    x = x + 100;
+                    if (i % 5 == 0) { y = y + 100; x = 25; }
+                    i++;
+                    j = new Jogo();
+                    games = null;
+
+                }
+                TJuegos = i;
+                pictureBox = null;
+                panel1.AutoScroll = true;
+                data = null;
+
+            }
+            else
+            {
+                MessageBox.Show("No hay datos", "Nothing", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                show_buttons_main();
+            }
+
         }
     }
 }
