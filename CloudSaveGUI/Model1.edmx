@@ -1,0 +1,155 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+  <!-- EF Runtime content -->
+  <edmx:Runtime>
+    <!-- SSDL content -->
+    <edmx:StorageModels>
+      <Schema Namespace="mainCloudSaveModel.Store" Provider="System.Data.SQLite.EF6" ProviderManifestToken="data source=C:\Users\usuario.PC\source\repos\CloudSave\CloudSave.db" Alias="Self" xmlns:store="http://schemas.microsoft.com/ado/2007/12/edm/EntityStoreSchemaGenerator" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm/ssdl">
+        <EntityType Name="GDrive">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="integer" Nullable="false" />
+          <Property Name="Name" Type="nvarchar" MaxLength="2147483647" Nullable="false" />
+          <Property Name="folder" Type="nvarchar" MaxLength="2147483647" Nullable="false" />
+          <Property Name="ParentId" Type="integer" />
+        </EntityType>
+        <EntityType Name="Videogames">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="integer" StoreGeneratedPattern="Identity" Nullable="false" />
+          <Property Name="name" Type="varchar" MaxLength="2147483647" />
+          <Property Name="path" Type="nvarchar" MaxLength="2147483647" />
+          <Property Name="pathSave" Type="nvarchar" MaxLength="2147483647" />
+          <Property Name="created" Type="datetime" Nullable="false" />
+          <Property Name="updated" Type="datetime" />
+          <Property Name="uploadDate" Type="datetime" />
+          <Property Name="upload" Type="bit" Nullable="false" />
+          <Property Name="folder" Type="integer" />
+        </EntityType>
+        <Association Name="FK_Videogames_0_0">
+          <End Role="GDrive" Type="Self.GDrive" Multiplicity="0..1" />
+          <End Role="Videogames" Type="Self.Videogames" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GDrive">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="Videogames">
+              <PropertyRef Name="folder" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="mainCloudSaveModelStoreContainer">
+          <EntitySet Name="GDrive" EntityType="Self.GDrive" store:Type="Tables" />
+          <EntitySet Name="Videogames" EntityType="Self.Videogames" store:Type="Tables" />
+          <AssociationSet Name="FK_Videogames_0_0" Association="Self.FK_Videogames_0_0">
+            <End Role="GDrive" EntitySet="GDrive" />
+            <End Role="Videogames" EntitySet="Videogames" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:StorageModels>
+    <!-- CSDL content -->
+    <edmx:ConceptualModels>
+      <Schema Namespace="mainCloudSaveModel" Alias="Self" annotation:UseStrongSpatialTypes="false" xmlns:annotation="http://schemas.microsoft.com/ado/2009/02/edm/annotation" xmlns:customannotation="http://schemas.microsoft.com/ado/2013/11/edm/customannotation" xmlns="http://schemas.microsoft.com/ado/2009/11/edm">
+        <EntityType Name="GDrive">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" />
+          <Property Name="Name" Type="String" MaxLength="2147483647" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="folder" Type="String" MaxLength="2147483647" FixedLength="false" Unicode="true" Nullable="false" />
+          <Property Name="ParentId" Type="Int64" />
+          <NavigationProperty Name="Videogames" Relationship="Self.FK_Videogames_0_0" FromRole="GDrive" ToRole="Videogames" />
+        </EntityType>
+        <EntityType Name="Videogame">
+          <Key>
+            <PropertyRef Name="id" />
+          </Key>
+          <Property Name="id" Type="Int64" Nullable="false" annotation:StoreGeneratedPattern="Identity" />
+          <Property Name="name" Type="String" MaxLength="2147483647" FixedLength="false" Unicode="false" />
+          <Property Name="path" Type="String" MaxLength="2147483647" FixedLength="false" Unicode="true" />
+          <Property Name="pathSave" Type="String" MaxLength="2147483647" FixedLength="false" Unicode="true" />
+          <Property Name="created" Type="DateTime" Nullable="false" />
+          <Property Name="updated" Type="DateTime" />
+          <Property Name="uploadDate" Type="DateTime" />
+          <Property Name="upload" Type="Boolean" Nullable="false" />
+          <Property Name="folder" Type="Int64" />
+          <NavigationProperty Name="GDrive" Relationship="Self.FK_Videogames_0_0" FromRole="Videogames" ToRole="GDrive" />
+        </EntityType>
+        <Association Name="FK_Videogames_0_0">
+          <End Role="GDrive" Type="Self.GDrive" Multiplicity="0..1" />
+          <End Role="Videogames" Type="Self.Videogame" Multiplicity="*" />
+          <ReferentialConstraint>
+            <Principal Role="GDrive">
+              <PropertyRef Name="id" />
+            </Principal>
+            <Dependent Role="Videogames">
+              <PropertyRef Name="folder" />
+            </Dependent>
+          </ReferentialConstraint>
+        </Association>
+        <EntityContainer Name="mainCloudSaveEntities" annotation:LazyLoadingEnabled="true">
+          <EntitySet Name="GDrives" EntityType="Self.GDrive" />
+          <EntitySet Name="Videogames" EntityType="Self.Videogame" />
+          <AssociationSet Name="FK_Videogames_0_0" Association="Self.FK_Videogames_0_0">
+            <End Role="GDrive" EntitySet="GDrives" />
+            <End Role="Videogames" EntitySet="Videogames" />
+          </AssociationSet>
+        </EntityContainer>
+      </Schema>
+    </edmx:ConceptualModels>
+    <!-- C-S mapping content -->
+    <edmx:Mappings>
+      <Mapping Space="C-S" xmlns="http://schemas.microsoft.com/ado/2009/11/mapping/cs">
+        <EntityContainerMapping StorageEntityContainer="mainCloudSaveModelStoreContainer" CdmEntityContainer="mainCloudSaveEntities">
+          <EntitySetMapping Name="GDrives">
+            <EntityTypeMapping TypeName="mainCloudSaveModel.GDrive">
+              <MappingFragment StoreEntitySet="GDrive">
+                <ScalarProperty Name="id" ColumnName="id" />
+                <ScalarProperty Name="Name" ColumnName="Name" />
+                <ScalarProperty Name="folder" ColumnName="folder" />
+                <ScalarProperty Name="ParentId" ColumnName="ParentId" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+          <EntitySetMapping Name="Videogames">
+            <EntityTypeMapping TypeName="mainCloudSaveModel.Videogame">
+              <MappingFragment StoreEntitySet="Videogames">
+                <ScalarProperty Name="id" ColumnName="id" />
+                <ScalarProperty Name="name" ColumnName="name" />
+                <ScalarProperty Name="path" ColumnName="path" />
+                <ScalarProperty Name="pathSave" ColumnName="pathSave" />
+                <ScalarProperty Name="created" ColumnName="created" />
+                <ScalarProperty Name="updated" ColumnName="updated" />
+                <ScalarProperty Name="uploadDate" ColumnName="uploadDate" />
+                <ScalarProperty Name="upload" ColumnName="upload" />
+                <ScalarProperty Name="folder" ColumnName="folder" />
+              </MappingFragment>
+            </EntityTypeMapping>
+          </EntitySetMapping>
+        </EntityContainerMapping>
+      </Mapping>
+    </edmx:Mappings>
+  </edmx:Runtime>
+  <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <Connection>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="MetadataArtifactProcessing" Value="EmbedInOutputAssembly" />
+      </DesignerInfoPropertySet>
+    </Connection>
+    <Options>
+      <DesignerInfoPropertySet>
+        <DesignerProperty Name="ValidateOnBuild" Value="true" />
+        <DesignerProperty Name="EnablePluralization" Value="true" />
+        <DesignerProperty Name="IncludeForeignKeysInModel" Value="true" />
+        <DesignerProperty Name="UseLegacyProvider" Value="false" />
+        <DesignerProperty Name="CodeGenerationStrategy" Value="Ninguno" />
+      </DesignerInfoPropertySet>
+    </Options>
+    <!-- Diagram content (shape and connector positions) -->
+    <Diagrams></Diagrams>
+  </Designer>
+</edmx:Edmx>
