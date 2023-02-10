@@ -143,6 +143,16 @@ namespace CloudSaveGUI.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap refreshSmall {
+            get {
+                object obj = ResourceManager.GetObject("refreshSmall", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap spinner_1 {
             get {
                 object obj = ResourceManager.GetObject("spinner_1", resourceCulture);
