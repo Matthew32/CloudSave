@@ -329,7 +329,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (IsDriveConnected)
         {
             try { list = await _games.GetDriveOnlyGamesAsync(); }
-            catch (Exception) { /* sin conexión o sin permiso: no se muestran */ }
+            catch (Exception e) when (GoogleDriveService.IsSessionRejected(e)) { await HandleSessionRejectedAsync(); }
+            catch (Exception) { /* sin conexión: no se muestran */ }
         }
         if (load != _driveOnlyLoad) return; // llegó una consulta más nueva
         DriveOnlyGames.Clear();
@@ -468,6 +469,7 @@ public partial class MainWindowViewModel : ObservableObject
         await _games.CompleteSignInAsync(check.Account, check.IsOtherAccount);
         Account = check.Account;
         IsDriveConnected = true;
+        IsSessionExpired = false;
         _dialogs.Notify("Google Drive", $"Conectado como {check.Account.Email}.", NotificationType.Success);
         if (check.IsOtherAccount)
             await LoadGamesAsync();
@@ -526,6 +528,22 @@ public partial class MainWindowViewModel : ObservableObject
     /// Bases de datos de versiones anteriores no saben con qué cuenta se crearon: se
     /// pregunta a Google en segundo plano, sin molestar si no hay conexión.
     /// </summary>
+    /// <summary>Google rechazó la sesión guardada: hay que volver a conectar.</summary>
+    [ObservableProperty]
+    private bool _isSessionExpired;
+
+    /// <summary>
+    /// La sesión de Google ya no sirve (caducó o se retiró el permiso): se olvida, para que
+    /// «Volver a conectar» abra el navegador, y se avisa con una banda en vez de un error.
+    /// </summary>
+    private async Task HandleSessionRejectedAsync()
+    {
+        try { await _games.Drive.ForgetRejectedSessionAsync(); }
+        catch (IOException) { /* se reintentará al conectar */ }
+        IsDriveConnected = false;
+        IsSessionExpired = true;
+    }
+
     private async Task LoadAccountAsync()
     {
         Account = _games.KnownAccount;
@@ -534,9 +552,13 @@ public partial class MainWindowViewModel : ObservableObject
         {
             Account = await _games.RememberCurrentAccountAsync();
         }
+        catch (Exception e) when (GoogleDriveService.IsSessionRejected(e))
+        {
+            await HandleSessionRejectedAsync();
+        }
         catch
         {
-            // Sin conexión o token caducado: se verá al sincronizar
+            // Sin conexión: se verá al sincronizar
         }
     }
 
@@ -684,7 +706,7 @@ public partial class MainWindowViewModel : ObservableObject
                         case SyncOutcome.Skipped: skipped++; break;
                     }
                 }
-                catch (Exception e)
+                catch (Exception e) when (!GoogleDriveService.IsSessionRejected(e))
                 {
                     errors.Add($"• {card.Name}: {e.Message}"); // un juego con error no detiene los demás
                 }
@@ -829,6 +851,10 @@ public partial class MainWindowViewModel : ObservableObject
         {
             _dialogs.Notify("Un momento", "El servicio en segundo plano está sincronizando. Inténtalo en unos segundos.",
                 NotificationType.Warning);
+        }
+        catch (Exception e) when (GoogleDriveService.IsSessionRejected(e) && IsDriveConnected)
+        {
+            await HandleSessionRejectedAsync();
         }
         catch (CloudSaveException e)
         {

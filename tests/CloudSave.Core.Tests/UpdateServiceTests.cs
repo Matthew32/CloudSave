@@ -20,3 +20,27 @@ public sealed class UpdateServiceTests
     public void IsNewer(string latest, string current, bool expected) =>
         Assert.Equal(expected, UpdateService.IsNewer(latest, current));
 }
+
+public sealed class SessionRejectedTests
+{
+    [Fact]
+    public void RecognisesRejectedSessions()
+    {
+        var revoked = new Google.Apis.Auth.OAuth2.Responses.TokenResponseException(
+            new Google.Apis.Auth.OAuth2.Responses.TokenErrorResponse { Error = "invalid_grant" });
+        Assert.True(GoogleDriveService.IsSessionRejected(revoked));
+        Assert.True(GoogleDriveService.IsSessionRejected(new HttpRequestException("x", revoked)));
+        Assert.True(GoogleDriveService.IsSessionRejected(new SessionExpiredException("caducada")));
+    }
+
+    [Fact]
+    public void NetworkErrorsAreNotARejectedSession()
+    {
+        Assert.False(GoogleDriveService.IsSessionRejected(new HttpRequestException("sin conexión")));
+        Assert.False(GoogleDriveService.IsSessionRejected(new TaskCanceledException()));
+        Assert.False(GoogleDriveService.IsSessionRejected(new CloudSaveException("otro error")));
+        var serverError = new Google.Apis.Auth.OAuth2.Responses.TokenResponseException(
+            new Google.Apis.Auth.OAuth2.Responses.TokenErrorResponse { Error = "temporarily_unavailable" });
+        Assert.False(GoogleDriveService.IsSessionRejected(serverError));
+    }
+}

@@ -1,6 +1,7 @@
 using CloudSave.Core.Configuration;
 using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
+using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
@@ -69,18 +70,39 @@ public sealed class GoogleDriveService
     }
 
     /// <summary>
-    /// Devuelve el servicio autenticado. La primera vez abre el navegador para que el
-    /// usuario elija su cuenta de Google y dé permiso; después reutiliza el token guardado.
+    /// Devuelve el servicio autenticado con la sesión guardada. Nunca abre el navegador: si no
+    /// hay sesión o ya no sirve, lanza <see cref="SessionExpiredException"/> (iniciar sesión es
+    /// solo cosa de <see cref="SignInAsync"/>, cuando el usuario pulsa «Conectar»).
     /// </summary>
-    public async Task<DriveService> GetServiceAsync(CancellationToken ct = default)
+    public Task<DriveService> GetServiceAsync(CancellationToken ct = default) => GetServiceCoreAsync(interactive: false, ct);
+
+    /// <summary>
+    /// Inicia sesión: si la sesión guardada no sirve, abre el navegador para que el usuario
+    /// elija su cuenta de Google y dé permiso. Devuelve la cuenta conectada.
+    /// </summary>
+    public async Task<DriveAccount> SignInAsync(CancellationToken ct = default)
+    {
+        await GetServiceCoreAsync(interactive: _allowInteractiveLogin, ct).ConfigureAwait(false);
+        return await GetAccountAsync(ct).ConfigureAwait(false);
+    }
+
+    private string NoSessionMessage => _allowInteractiveLogin
+        ? "No hay sesión de Google Drive. Pulsa «Conectar» en Ajustes."
+        : "No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».";
+
+    private string ExpiredMessage => _allowInteractiveLogin
+        ? "La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar Google Drive."
+        : "La sesión de Google ha caducado o se ha retirado el permiso. Abre CloudSave y vuelve a conectar Google Drive.";
+
+    private async Task<DriveService> GetServiceCoreAsync(bool interactive, CancellationToken ct)
     {
         if (_service != null && IsCurrent()) return _service;
         if (!IsConfigured)
             throw new CloudSaveException(
                 "CloudSave no tiene claves de Google. Ponlas en Ajustes → «Usar mis propias claves».");
 
-        if (!_allowInteractiveLogin && !HasStoredToken)
-            throw new CloudSaveException("No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».");
+        if (!interactive && !HasStoredToken)
+            throw new SessionExpiredException(NoSessionMessage);
 
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -98,8 +120,17 @@ public sealed class GoogleDriveService
                 // sesiones de Google, el usuario elige con cuál guardar las partidas.
                 Prompt = "select_account",
             });
-            _credential = await new AuthorizationCodeInstalledApp(flow, new UrlReportingReceiver(LoginUrlReady))
-                .AuthorizeAsync(UserKey, ct).ConfigureAwait(false);
+
+            // Primero la sesión guardada, comprobando que sirve (se renueva si caducó)
+            var hadSession = HasStoredToken;
+            _credential = await LoadStoredCredentialAsync(flow, ct).ConfigureAwait(false);
+            if (_credential == null)
+            {
+                if (!interactive)
+                    throw new SessionExpiredException(hadSession ? ExpiredMessage : NoSessionMessage);
+                _credential = await new AuthorizationCodeInstalledApp(flow, new UrlReportingReceiver(LoginUrlReady))
+                    .AuthorizeAsync(UserKey, ct).ConfigureAwait(false);
+            }
 
             _service = new DriveService(new BaseClientService.Initializer
             {
@@ -109,6 +140,74 @@ public sealed class GoogleDriveService
             _serviceClientId = _options.ClientId;
             _serviceTokenStamp = TokenStamp();
             return _service;
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Credencial de la sesión guardada, renovada si hacía falta, o null si no hay sesión o
+    /// ya no sirve (en ese caso se borra el token, para que «Conectar» abra el navegador).
+    /// Sin conexión, el error de red se propaga: no se borra nada.
+    /// </summary>
+    private async Task<UserCredential?> LoadStoredCredentialAsync(IAuthorizationCodeFlow flow, CancellationToken ct)
+    {
+        TokenResponse? token;
+        try
+        {
+            token = await flow.LoadTokenAsync(UserKey, ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            token = null; // token ilegible
+        }
+
+        if (token == null || string.IsNullOrEmpty(token.RefreshToken))
+        {
+            if (HasStoredToken) await _tokenStore.ClearAsync().ConfigureAwait(false);
+            return null;
+        }
+
+        var credential = new UserCredential(flow, UserKey, token);
+        try
+        {
+            await credential.GetAccessTokenForRequestAsync(cancellationToken: ct).ConfigureAwait(false);
+            return credential;
+        }
+        catch (Exception e) when (IsSessionRejected(e))
+        {
+            await _tokenStore.ClearAsync().ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// ¿Ha rechazado Google la sesión (permiso retirado, token caducado o de otras claves)?
+    /// Un error de red no cuenta: la sesión puede seguir siendo buena.
+    /// </summary>
+    public static bool IsSessionRejected(Exception e) => e switch
+    {
+        SessionExpiredException => true,
+        TokenResponseException t => t.Error?.Error is "invalid_grant" or "invalid_client" or "unauthorized_client",
+        // La credencial lo lanza cuando no ha podido renovar el token (ver UserCredential)
+        InvalidOperationException { InnerException: null } i => i.Message.Contains("could not be refreshed", StringComparison.OrdinalIgnoreCase),
+        AggregateException a => a.InnerExceptions.Any(IsSessionRejected),
+        _ => e.InnerException != null && IsSessionRejected(e.InnerException),
+    };
+
+    /// <summary>
+    /// Olvida la sesión que Google ha rechazado (sin intentar revocarla: ya no vale), para que
+    /// la próxima vez «Conectar» abra el navegador.
+    /// </summary>
+    public async Task ForgetRejectedSessionAsync()
+    {
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            DropService();
+            await _tokenStore.ClearAsync().ConfigureAwait(false);
         }
         finally
         {
@@ -134,7 +233,7 @@ public sealed class GoogleDriveService
         _credential = null;
     }
 
-    /// <summary>Correo y nombre de la cuenta de Google conectada (abre sesión si hace falta).</summary>
+    /// <summary>Correo y nombre de la cuenta de Google conectada (con la sesión guardada).</summary>
     public async Task<DriveAccount> GetAccountAsync(CancellationToken ct = default)
     {
         var service = await GetServiceAsync(ct).ConfigureAwait(false);

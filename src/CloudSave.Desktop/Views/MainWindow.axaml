@@ -133,6 +133,20 @@
         </DockPanel>
       </Border>
 
+      <!-- La sesión de Google caducó o se retiró el permiso -->
+      <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding IsSessionExpired}"
+              BorderBrush="{StaticResource WarnBrush}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="accent" Content="Volver a conectar" VerticalAlignment="Center"
+                  Command="{Binding ConnectDriveCommand}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarnBrush}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="620"
+                       Text="La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar para seguir sincronizando." />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <!-- Inicio de sesión de Google en curso -->
       <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8"
               IsVisible="{Binding LoginUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
