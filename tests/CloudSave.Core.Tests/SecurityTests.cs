@@ -13,7 +13,7 @@ public sealed class SymlinkTests : IDisposable
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    [Fact]
+    [SkippableUnixFact] // crear enlaces simbólicos en Windows pide permisos especiales
     public void ListFiles_DoesNotFollowSymlinks()
     {
         Directory.CreateDirectory(P("secret"));
@@ -28,7 +28,7 @@ public sealed class SymlinkTests : IDisposable
         Assert.Equal(new[] { "slot.sav" }, files);
     }
 
-    [Fact]
+    [SkippableUnixFact] // crear enlaces simbólicos en Windows pide permisos especiales
     public void RestoreZip_NeverWritesThroughASymlink()
     {
         // En la carpeta hay un enlace «sub» que apunta fuera; la copia trae sub/x.txt
@@ -50,7 +50,7 @@ public sealed class SymlinkTests : IDisposable
         Assert.Equal("local", File.ReadAllText(P("saves", "slot.sav"))); // no se tocó nada
     }
 
-    [Fact]
+    [SkippableUnixFact] // crear enlaces simbólicos en Windows pide permisos especiales
     public void RestoreZip_KeepsSymlinksAndWhatTheyPointTo()
     {
         Directory.CreateDirectory(P("outside"));

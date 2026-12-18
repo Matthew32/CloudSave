@@ -1,0 +1,32 @@
+# Pruebas en Linux y en Windows en cada push a master y en cada pull request.
+# No usa secretos: los pull requests de otras personas no pueden llegar a las claves.
+name: Pruebas
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build CloudSave.Net8.sln -c Release
+      - run: dotnet test tests/CloudSave.Core.Tests -c Release --no-build

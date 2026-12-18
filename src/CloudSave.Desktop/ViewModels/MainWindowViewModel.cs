@@ -43,6 +43,7 @@ public partial class MainWindowViewModel : ObservableObject
         _status = status;
         _ui = ui;
         _themeIndex = ui.Theme;
+        _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
@@ -142,9 +143,55 @@ public partial class MainWindowViewModel : ObservableObject
             ? $"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})"
             : IsBackgroundEnabled ? "Servicio en segundo plano arrancando…" : "Segundo plano desactivado";
 
-    public string AppVersion => "CloudSave " + (typeof(MainWindowViewModel).Assembly
-        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "");
+    public string AppVersion => "CloudSave " + UpdateService.CurrentVersion;
+
+    // ---------------------------------------------------------------- Versiones nuevas
+
+    private readonly UpdateService _updates = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdate), nameof(UpdateText))]
+    private AvailableUpdate? _availableUpdate;
+
+    public bool HasUpdate => AvailableUpdate != null;
+    public string UpdateText => AvailableUpdate is { } u
+        ? $"Hay una versión nueva de CloudSave: la {u.Version} (tienes la {UpdateService.CurrentVersion})."
+        : "";
+
+    [ObservableProperty]
+    private bool _checkForUpdates;
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        _ui.CheckForUpdates = value;
+        _ui.Save();
+        if (value) _ = CheckUpdatesAsync();
+        else AvailableUpdate = null;
+    }
+
+    private async Task CheckUpdatesAsync()
+    {
+        if (!CheckForUpdates) return;
+        var update = await _updates.CheckAsync();
+        if (CheckForUpdates) AvailableUpdate = update;
+    }
+
+    [RelayCommand]
+    private void OpenUpdate()
+    {
+        if (AvailableUpdate?.Url is not { } url) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _dialogs.Notify("Versión nueva", $"No se ha podido abrir el navegador. Descárgala desde:\n{url}", NotificationType.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissUpdate() => AvailableUpdate = null;
 
     public bool IsGoogleConfigured => _options.Google.IsConfigured;
     public bool ShowSetupBanner => !_options.Google.IsConfigured;
@@ -191,6 +238,7 @@ public partial class MainWindowViewModel : ObservableObject
             await LoadGamesAsync();
         });
         _ = LoadAccountAsync();
+        _ = CheckUpdatesAsync();
         try
         {
             await _background.RefreshAsync();

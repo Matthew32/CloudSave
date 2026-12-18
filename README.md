@@ -128,6 +128,8 @@ Documentos o un prefijo de Wine entero.
 - CloudSave solo puede ver los archivos que crea él mismo en tu Drive. No ve el resto de tus archivos.
 - Tus partidas solo van a tu cuenta de Google. Nadie más las recibe, tampoco el autor de CloudSave.
 - La sesión de Google se guarda en tu PC y solo la puede leer tu usuario.
+- Al abrirse, CloudSave mira en GitHub si hay una versión nueva y te avisa. No descarga ni instala nada
+  por su cuenta, y puedes desactivarlo en Ajustes → «Versiones nuevas».
 - Para quitarle el acceso: Ajustes → «Cerrar sesión», o desde
   [los permisos de tu cuenta de Google](https://myaccount.google.com/permissions).
 
