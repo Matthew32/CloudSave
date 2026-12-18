@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# CloudSave: claves de Google/IGDB (copia de appsettings.example.json). Nunca a git.
+/appsettings.json
+src/**/appsettings.json

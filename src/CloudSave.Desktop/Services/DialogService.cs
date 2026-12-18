@@ -11,11 +11,14 @@ namespace CloudSave.Desktop.Services;
 public interface IDialogService
 {
     Task<bool> ShowEditorAsync(GameEditorViewModel editor);
+    /// <summary>Ventana «Usar mis propias claves»; true si se guardaron cambios.</summary>
+    Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor);
     Task<bool> ConfirmAsync(string title, string message);
     Task ShowMessageAsync(string title, string message);
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
     Task<int> ChooseAsync(string title, string message, params string[] options);
     Task<string?> PickFolderAsync(string title, string? startPath = null);
+    Task CopyToClipboardAsync(string text);
     /// <summary>Aviso flotante que desaparece solo (no interrumpe como un diálogo).</summary>
     void Notify(string title, string message, NotificationType type = NotificationType.Information);
 }
@@ -66,6 +69,13 @@ public sealed class DialogService : IDialogService
         return await window.ShowDialog<bool>(owner);
     }
 
+    public async Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor)
+    {
+        var window = new KeysWindow { DataContext = editor };
+        editor.CloseRequested += saved => window.Close(saved);
+        return await window.ShowDialog<bool>(owner);
+    }
+
     public async Task<bool> ConfirmAsync(string title, string message) =>
         await ChooseAsync(title, message, "No", "Sí") == 1;
 
@@ -87,6 +97,12 @@ public sealed class DialogService : IDialogService
             SuggestedStartLocation = start,
         });
         return result.Count > 0 ? result[0].TryGetLocalPath() : null;
+    }
+
+    public async Task CopyToClipboardAsync(string text)
+    {
+        if (TopLevel.GetTopLevel(owner)?.Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(text);
     }
 
     private Window ActiveWindow() =>

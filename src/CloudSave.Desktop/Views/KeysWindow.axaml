@@ -1,0 +1,134 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CloudSave.Desktop.ViewModels"
+        x:Class="CloudSave.Desktop.Views.KeysWindow"
+        x:DataType="vm:KeysEditorViewModel"
+        Title="Claves propias · CloudSave"
+        Icon="/Assets/cloudSave.ico"
+        Width="680" Height="760" MinHeight="420"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource PageBrush}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.step">
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="20" />
+    </Style>
+    <Style Selector="HyperlinkButton">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="18,0,0,0" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+
+    <!-- Botones -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"
+            Padding="28,14">
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Classes="ghost" Command="{Binding RemoveOwnKeysCommand}"
+                IsVisible="{Binding HasOwnKeys}" Content="Quitar mis claves"
+                ToolTip.Tip="Volver a las claves que vienen con CloudSave" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" MinWidth="96"
+                  HorizontalContentAlignment="Center" />
+          <Button IsDefault="True" Command="{Binding SaveCommand}" MinWidth="96" Classes="accent"
+                  HorizontalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon small" Data="{StaticResource IconCheck}" />
+              <TextBlock Text="Guardar" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer>
+      <StackPanel Margin="28,24" Spacing="18">
+
+        <StackPanel Spacing="4">
+          <TextBlock Classes="pageTitle" FontSize="20" Text="Usar mis propias claves" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Las claves identifican a la aplicación, no a ti: con ellas CloudSave puede pedirte permiso para usar tu Google Drive. Tus partidas siguen en la cuenta de Google que elijas al conectar." />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding FileLocation}" />
+        </StackPanel>
+
+        <!-- Google -->
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon" Data="{StaticResource IconCloud}" />
+              <TextBlock Classes="sectionTitle" Text="Google Drive" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding GoogleHint}" />
+
+            <Expander Header="Cómo conseguirlas (unos 5 minutos, gratis)" HorizontalAlignment="Stretch">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="step" Text="1. Entra en Google Cloud con tu cuenta y crea un proyecto (por ejemplo «CloudSave»)." />
+                <HyperlinkButton Content="console.cloud.google.com/projectcreate"
+                                 NavigateUri="https://console.cloud.google.com/projectcreate" />
+                <TextBlock Classes="step" Text="2. Activa la API de Google Drive en ese proyecto: pulsa «Habilitar»." />
+                <HyperlinkButton Content="Google Drive API"
+                                 NavigateUri="https://console.cloud.google.com/apis/library/drive.googleapis.com" />
+                <TextBlock Classes="step"
+                           Text="3. Configura la pantalla de permisos: «Google Auth Platform» → «Comenzar». Pon un nombre (CloudSave), tu correo y, como público, «Externo»." />
+                <HyperlinkButton Content="Google Auth Platform"
+                                 NavigateUri="https://console.cloud.google.com/auth/overview" />
+                <TextBlock Classes="step"
+                           Text="4. En «Público», pulsa «Publicar app». CloudSave solo pide acceso a los archivos que crea él mismo, así que Google no exige revisión. (Si la dejas en «Prueba» sin añadir tu correo como usuario de prueba, Google mostrará «Acceso bloqueado: no ha completado el proceso de verificación»; y aunque lo añadas, cerrará la sesión cada 7 días.) Al conectar, el aviso «Google no ha verificado esta app» se salta con «Configuración avanzada» → «Ir a CloudSave»." />
+                <TextBlock Classes="step"
+                           Text="5. En «Clientes», pulsa «Crear cliente», elige el tipo «App de escritorio» y créalo. Copia aquí el ID de cliente y el secreto." />
+                <HyperlinkButton Content="Clientes de OAuth"
+                                 NavigateUri="https://console.cloud.google.com/auth/clients" />
+              </StackPanel>
+            </Expander>
+
+            <TextBlock Text="ID de cliente" FontWeight="SemiBold" />
+            <TextBox Text="{Binding GoogleClientId}" Watermark="1234567890-abc….apps.googleusercontent.com" />
+            <TextBlock Text="Secreto de cliente" FontWeight="SemiBold" />
+            <TextBox Text="{Binding GoogleClientSecret}" PasswordChar="•" Classes="revealPasswordButton"
+                     Watermark="GOCSPX-…" />
+          </StackPanel>
+        </Border>
+
+        <!-- IGDB -->
+        <Border Classes="panel">
+          <StackPanel Spacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Path Classes="icon" Data="{StaticResource IconGamepad}" />
+              <TextBlock Classes="sectionTitle" Text="Portadas (IGDB, de Twitch)" />
+            </StackPanel>
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding IgdbHint}" />
+
+            <Expander Header="Cómo conseguirlas" HorizontalAlignment="Stretch">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="step"
+                           Text="1. Necesitas una cuenta de Twitch con la verificación en dos pasos activada." />
+                <TextBlock Classes="step" Text="2. Abre la consola de desarrolladores y pulsa «Registrar tu aplicación»." />
+                <HyperlinkButton Content="dev.twitch.tv/console/apps"
+                                 NavigateUri="https://dev.twitch.tv/console/apps" />
+                <TextBlock Classes="step"
+                           Text="3. Nombre: el que quieras. URL de redirección: http://localhost. Categoría: «Application Integration». Tipo de cliente: «Confidencial»." />
+                <TextBlock Classes="step"
+                           Text="4. Pulsa «Administrar» en la aplicación creada, copia el ID de cliente y pulsa «Nuevo secreto» para obtener el secreto." />
+              </StackPanel>
+            </Expander>
+
+            <TextBlock Text="ID de cliente" FontWeight="SemiBold" />
+            <TextBox Text="{Binding IgdbClientId}" />
+            <TextBlock Text="Secreto de cliente" FontWeight="SemiBold" />
+            <TextBox Text="{Binding IgdbClientSecret}" PasswordChar="•" Classes="revealPasswordButton" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="banner" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}"
+                BorderBrush="{StaticResource ErrorBrush}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource ErrorBrush}" />
+            <TextBlock Text="{Binding Error}" TextWrapping="Wrap" MaxWidth="540" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

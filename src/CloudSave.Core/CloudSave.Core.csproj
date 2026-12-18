@@ -16,4 +16,17 @@
     <PackageReference Include="IGDB" Version="6.1.0" />
   </ItemGroup>
 
+  <!--
+    Claves de Google y de IGDB con las que se distribuye CloudSave: appsettings.json en la
+    raíz del repositorio (copia appsettings.example.json). Está en .gitignore: nunca se sube
+    a git. Se copia junto al ejecutable de la interfaz y del servicio al compilar y publicar.
+  -->
+  <PropertyGroup>
+    <BundledSettings>$(MSBuildThisFileDirectory)../../appsettings.json</BundledSettings>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(BundledSettings)')">
+    <None Include="$(BundledSettings)" Link="appsettings.json"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

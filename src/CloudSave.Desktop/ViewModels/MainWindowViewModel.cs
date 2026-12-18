@@ -40,6 +40,7 @@ public partial class MainWindowViewModel : ObservableObject
         _ui = ui;
         _themeIndex = ui.Theme;
         ApplyTheme(ui.Theme);
+        _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
 
     // ---------------------------------------------------------------- Páginas
@@ -110,11 +111,11 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand),
         nameof(AddCommand), nameof(ResetAllCommand), nameof(SyncAllCommand), nameof(SyncCommand),
-        nameof(ForceUploadCommand), nameof(ForceDownloadCommand))]
+        nameof(ForceUploadCommand), nameof(ForceDownloadCommand), nameof(SwitchAccountCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand), nameof(SwitchAccountCommand))]
     [NotifyPropertyChangedFor(nameof(DriveStatusText))]
     private bool _isDriveConnected;
 
@@ -144,8 +145,6 @@ public partial class MainWindowViewModel : ObservableObject
     public string SettingsFile => AppPaths.SettingsFile;
     public string DatabaseFile => AppPaths.DatabaseFile;
     public string BackupsFolder => Path.Combine(AppPaths.DataDir, "backups");
-    public string GoogleStatus => _options.Google.IsConfigured ? "Claves configuradas" : "Faltan ClientId y ClientSecret";
-    public string IgdbStatus => _options.Igdb.IsConfigured ? "Claves configuradas" : "Sin configurar: no se descargarán portadas";
     public string SyncPolicy =>
         $"Se guardan las {_options.Sync.KeepVersions} últimas copias de cada juego en Drive y " +
         $"{_options.Sync.KeepLocalBackups} copias locales antes de cada restauración.";
@@ -185,6 +184,7 @@ public partial class MainWindowViewModel : ObservableObject
             IsDriveConnected = _games.Drive.HasStoredToken && await _games.HasRootFolderAsync();
             await LoadGamesAsync();
         });
+        _ = LoadAccountAsync();
         RefreshStatuses();
 
         // El servicio puede sincronizar en cualquier momento: se refleja cada pocos segundos
@@ -272,12 +272,97 @@ public partial class MainWindowViewModel : ObservableObject
     private bool CanConnect() => !IsBusy && !IsDriveConnected;
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
-    private Task ConnectDriveAsync() => RunAsync("Conectando con Google Drive (revisa el navegador)…", async () =>
+    private Task ConnectDriveAsync() => RunAsync("Conectando con Google Drive (revisa el navegador)…", SignInAsync);
+
+    /// <summary>
+    /// Abre el navegador para elegir cuenta. Si es otra distinta de aquella en la que están
+    /// las carpetas de los juegos, pregunta antes de enlazarlos con la nueva.
+    /// </summary>
+    private async Task SignInAsync()
     {
-        await _games.ConnectAsync();
+        try
+        {
+            await SignInCoreAsync();
+        }
+        finally
+        {
+            LoginUrl = null;
+        }
+    }
+
+    /// <summary>Dirección de inicio de sesión de Google mientras se espera al navegador.</summary>
+    [ObservableProperty]
+    private string? _loginUrl;
+
+    [RelayCommand]
+    private void OpenLoginUrl()
+    {
+        if (LoginUrl == null) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(LoginUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            _dialogs.Notify("No se pudo abrir el navegador", "Usa «Copiar enlace» y pégalo en tu navegador.",
+                NotificationType.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CopyLoginUrlAsync()
+    {
+        if (LoginUrl == null) return;
+        await _dialogs.CopyToClipboardAsync(LoginUrl);
+        _dialogs.Notify("Enlace copiado", "Pégalo en tu navegador para iniciar sesión.", NotificationType.Success);
+    }
+
+    private async Task SignInCoreAsync()
+    {
+        SignInCheck check;
+        // Si el usuario cierra el navegador sin aceptar, no se queda esperando para siempre
+        using (var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3)))
+        {
+            try
+            {
+                check = await _games.SignInAsync(cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new CloudSaveException("No se completó el inicio de sesión en el navegador. Vuelve a pulsar «Conectar».");
+            }
+            catch (Google.Apis.Auth.OAuth2.Responses.TokenResponseException e)
+            {
+                throw new CloudSaveException(e.Error?.Error == "access_denied"
+                    ? "No se dio permiso a CloudSave en Google. Vuelve a pulsar «Conectar» y acepta el permiso."
+                    : $"Google rechazó el inicio de sesión: {e.Error?.ErrorDescription ?? e.Message}");
+            }
+        }
+
+        if (check.IsOtherAccount)
+        {
+            var games = check.GameCount == 1 ? "Tu juego tiene" : $"Tus {check.GameCount} juegos tienen";
+            var choice = await _dialogs.ChooseAsync("Otra cuenta de Google",
+                $"{games} las partidas en la cuenta {check.PreviousAccount!.Email}, pero has entrado con " +
+                $"{check.Account.Email}.\n\n" +
+                "Si sigues, las partidas se guardarán a partir de ahora en la nueva cuenta (las de la otra no se " +
+                "borran). Si en la nueva ya había partidas de CloudSave con el mismo nombre de juego, se te " +
+                "preguntará cuáles conservar al sincronizar.",
+                "Cancelar", $"Usar {check.Account.Email}");
+            if (choice != 1)
+            {
+                await _games.DisconnectAsync();
+                return;
+            }
+        }
+
+        await _games.CompleteSignInAsync(check.Account, check.IsOtherAccount);
+        Account = check.Account;
         IsDriveConnected = true;
-        _dialogs.Notify("Google Drive", "Conectado correctamente.", NotificationType.Success);
-    });
+        _dialogs.Notify("Google Drive", $"Conectado como {check.Account.Email}.", NotificationType.Success);
+        if (check.IsOtherAccount)
+            await LoadGamesAsync();
+    }
 
     private bool CanDisconnect() => !IsBusy && IsDriveConnected;
 
@@ -293,6 +378,129 @@ public partial class MainWindowViewModel : ObservableObject
             IsDriveConnected = false;
             _dialogs.Notify("Google Drive", "Sesión cerrada.");
         });
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDisconnect))]
+    private async Task SwitchAccountAsync()
+    {
+        var current = Account?.Email is { Length: > 0 } email ? $" ({email})" : "";
+        if (!await _dialogs.ConfirmAsync("Cambiar de cuenta",
+                $"Se cerrará la sesión actual{current} y se abrirá el navegador para que elijas otra cuenta de Google."))
+            return;
+        await RunAsync("Cambiando de cuenta (revisa el navegador)…", async () =>
+        {
+            await _games.DisconnectAsync();
+            IsDriveConnected = false;
+            await SignInAsync();
+        });
+    }
+
+    // ---------------------------------------------------------------- Cuenta y claves
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccountText), nameof(HasAccount))]
+    private DriveAccount? _account;
+
+    public bool HasAccount => IsDriveConnected && Account is { Email.Length: > 0 };
+    public string AccountText => Account is { } a
+        ? (a.DisplayName.Length > 0 ? $"{a.DisplayName} · {a.Email}" : a.Email)
+        : "";
+
+    partial void OnIsDriveConnectedChanged(bool value) => OnPropertyChanged(nameof(HasAccount));
+
+    /// <summary>
+    /// Bases de datos de versiones anteriores no saben con qué cuenta se crearon: se
+    /// pregunta a Google en segundo plano, sin molestar si no hay conexión.
+    /// </summary>
+    private async Task LoadAccountAsync()
+    {
+        Account = _games.KnownAccount;
+        if (!IsDriveConnected || Account != null) return;
+        try
+        {
+            Account = await _games.RememberCurrentAccountAsync();
+        }
+        catch
+        {
+            // Sin conexión o token caducado: se verá al sincronizar
+        }
+    }
+
+    public string GoogleKeysText => DescribeKeys(_options.Google.Source,
+        "Sin claves: no se puede sincronizar");
+    public string IgdbKeysText => DescribeKeys(_options.Igdb.Source,
+        "Sin claves: no se descargarán portadas");
+
+    private static string DescribeKeys(KeySource source, string none) => source switch
+    {
+        KeySource.Bundled => "Las que vienen con CloudSave",
+        KeySource.User => "Las tuyas",
+        KeySource.Environment => "Variables de entorno CLOUDSAVE_…",
+        _ => none,
+    };
+
+    [RelayCommand]
+    private async Task EditKeysAsync()
+    {
+        KeysEditorViewModel editor;
+        try
+        {
+            editor = new KeysEditorViewModel(_options.Google, _options.Igdb);
+        }
+        catch (InvalidDataException e)
+        {
+            await _dialogs.ShowMessageAsync("No se puede leer la configuración", e.Message);
+            return;
+        }
+        if (!await _dialogs.ShowKeysEditorAsync(editor))
+            return;
+
+        _options.Reload();
+        OnPropertyChanged(nameof(GoogleKeysText));
+        OnPropertyChanged(nameof(IgdbKeysText));
+        OnPropertyChanged(nameof(IsGoogleConfigured));
+        OnPropertyChanged(nameof(ShowSetupBanner));
+
+        // La sesión de Google pertenece a las claves anteriores: hay que volver a entrar
+        if (editor.GoogleChanged && IsDriveConnected)
+        {
+            await RunAsync("Cerrando la sesión anterior…", async () =>
+            {
+                await _games.DisconnectAsync();
+                IsDriveConnected = false;
+            });
+            _dialogs.Notify("Claves de Google cambiadas", "Vuelve a pulsar «Conectar Drive» para entrar con las nuevas.",
+                NotificationType.Warning);
+        }
+        else
+        {
+            _dialogs.Notify("Claves guardadas", "CloudSave ya usa las nuevas claves.", NotificationType.Success);
+        }
+
+        if (editor.IgdbChanged)
+            foreach (var card in _all.Where(c => c.Cover == null))
+                _ = card.LoadCoverAsync(_covers);
+
+        RestartWorker();
+    }
+
+    /// <summary>El servicio lee las claves al arrancar: si está en marcha se reinicia (Linux, systemd).</summary>
+    private void RestartWorker()
+    {
+        if (!OperatingSystem.IsLinux() || !IsWorkerAlive) return;
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("systemctl", "--user try-restart cloudsave.service")
+            {
+                UseShellExecute = false,
+                RedirectStandardError = true,
+            });
+        }
+        catch (Exception)
+        {
+            _dialogs.Notify("Servicio en segundo plano",
+                "Reinícialo para que use las nuevas claves: systemctl --user restart cloudsave", NotificationType.Warning);
+        }
     }
 
     // ---------------------------------------------------------------- Sincronización
