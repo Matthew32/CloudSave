@@ -264,7 +264,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task AddAsync()
     {
-        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs)))
+        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers)))
         {
             IsDriveConnected = true; // añadir un juego conecta con Drive
             await RefreshAsync();
@@ -277,7 +277,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         card ??= SelectedGame;
         if (card == null) return;
-        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, card)))
+        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, card, _covers)))
             await RefreshAsync();
     }
 

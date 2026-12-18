@@ -48,3 +48,24 @@ public sealed class CoverServiceTests
     public void PickCover_Nothing_ReturnsNull() =>
         Assert.Null(CoverService.PickCover("x", Array.Empty<(string?, string?)>()));
 }
+
+public sealed class SuggestionRankingTests
+{
+    private static GameSuggestion S(string name) => new(name, null, null);
+
+    [Fact]
+    public void Rank_ExactFirst_ThenPrefix_ThenRest_KeepingIgdbOrder()
+    {
+        var ranked = CoverService.RankSuggestions("elden ring", new[]
+        {
+            S("Elden Ring Nightreign"), S("Tarnished: Elden Ring Fan Game"), S("Elden Ring"), S("Elden Ring GB"),
+        });
+        Assert.Equal(new[] { "Elden Ring", "Elden Ring Nightreign", "Elden Ring GB", "Tarnished: Elden Ring Fan Game" },
+            ranked.Select(r => r.Name));
+    }
+
+    [Fact]
+    public void Rank_IgnoresCaseAndPunctuation() =>
+        Assert.Equal("Hollow Knight: Silksong",
+            CoverService.RankSuggestions("hollow knight silksong", new[] { S("Hollow Knight"), S("Hollow Knight: Silksong") })[0].Name);
+}

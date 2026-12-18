@@ -10,15 +10,21 @@ public partial class GameEditorViewModel : ObservableObject
 {
     private readonly GameService _games;
     private readonly IDialogService _dialogs;
+    private readonly CoverService? _covers;
     private readonly long? _id;
+    // Portada de la sugerencia elegida (y para qué nombre), para guardarla al aceptar
+    private GameSuggestion? _chosen;
 
     /// <summary>Se dispara para cerrar la ventana; true si hubo cambios.</summary>
     public event Action<bool>? CloseRequested;
 
-    public GameEditorViewModel(GameService games, IDialogService dialogs, GameCardViewModel? existing = null)
+    public GameEditorViewModel(GameService games, IDialogService dialogs, GameCardViewModel? existing = null,
+        CoverService? covers = null)
     {
         _games = games;
         _dialogs = dialogs;
+        _covers = covers;
+        SearchGames = SearchGamesAsync;
         if (existing != null)
         {
             _id = existing.Id;
@@ -49,6 +55,35 @@ public partial class GameEditorViewModel : ObservableObject
     [ObservableProperty]
     private string? _error;
 
+    // ---------------------------------------------------------------- Sugerencias de IGDB
+
+    public bool CanSuggest => _covers?.IsConfigured == true;
+    public string NameHint => CanSuggest
+        ? "Escribe y elige el juego en la lista: así se usa su nombre exacto y su portada."
+        : "Se usa para buscar la portada y nombrar la carpeta en Drive.";
+
+    /// <summary>Lo llama el cuadro de nombre mientras se escribe.</summary>
+    public Func<string?, CancellationToken, Task<IEnumerable<object>>> SearchGames { get; }
+
+    private async Task<IEnumerable<object>> SearchGamesAsync(string? text, CancellationToken ct)
+    {
+        if (_covers == null || string.IsNullOrWhiteSpace(text)) return [];
+        var results = (await _covers.SearchAsync(text, ct)).Select(s => new GameSuggestionViewModel(s)).ToList();
+        foreach (var r in results)
+            _ = r.LoadThumbAsync(ct);
+        return results;
+    }
+
+    [ObservableProperty]
+    private object? _selectedSuggestion;
+
+    partial void OnSelectedSuggestionChanged(object? value)
+    {
+        if (value is not GameSuggestionViewModel s) return;
+        _chosen = s.Suggestion;
+        Name = s.Name;
+    }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(DeleteCommand))]
     private bool _isBusy;
@@ -65,8 +100,20 @@ public partial class GameEditorViewModel : ObservableObject
                 await _games.AddGameAsync(Name, Path, PathSave);
             else
                 await _games.UpdateGameAsync(_id!.Value, Name, Path, PathSave);
+            await SaveChosenCoverAsync();
             CloseRequested?.Invoke(true);
         });
+    }
+
+    /// <summary>Si se eligió una sugerencia (y no se cambió el nombre después), se guarda su portada.</summary>
+    private async Task SaveChosenCoverAsync()
+    {
+        if (_covers == null || _chosen?.ImageId == null || _chosen.Name != Name.Trim()) return;
+        try
+        {
+            await _covers.SaveCoverAsync(_chosen.Name, _chosen.ImageId);
+        }
+        catch (Exception) { /* sin portada: se buscará la habitual al cargar */ }
     }
 
     private bool CanDelete() => !IsNew && !IsBusy;

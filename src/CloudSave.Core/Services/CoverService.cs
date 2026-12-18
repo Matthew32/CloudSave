@@ -6,6 +6,9 @@ using IGDB.Models;
 
 namespace CloudSave.Core.Services;
 
+/// <summary>Juego sugerido por IGDB al escribir el nombre.</summary>
+public sealed record GameSuggestion(string Name, int? Year, string? ImageId);
+
 /// <summary>
 /// Busca la portada de un juego en IGDB y la guarda en caché en disco
 /// (~/.cache/CloudSave/covers) para no repetir la búsqueda en cada arranque.
@@ -36,6 +39,102 @@ public sealed class CoverService
         if (File.Exists(cacheFile)) return cacheFile;
         if (!IsConfigured) return null;
 
+        var games = await Client().QueryAsync<Game>(IGDBClient.Endpoints.Games,
+            query: $"search \"{Escape(gameName)}\"; fields id,name,cover.image_id; limit 10;").ConfigureAwait(false);
+
+        var imageId = PickCover(gameName, games?.Select(g => ((string?)g.Name, g.Cover?.Value?.ImageId)) ?? []);
+        if (imageId == null) return null;
+        return await SaveCoverAsync(gameName, imageId, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Juegos de IGDB cuyo nombre se parece a <paramref name="text"/>, para sugerirlos al
+    /// escribir. Sin claves de IGDB, o si falla la red, devuelve una lista vacía.
+    /// </summary>
+    public async Task<IReadOnlyList<GameSuggestion>> SearchAsync(string text, CancellationToken ct = default)
+    {
+        text = text.Trim();
+        if (!IsConfigured || text.Length < 2) return [];
+        try
+        {
+            // version_parent = null: sin ediciones (Deluxe, GOTY…) del mismo juego.
+            // game_type: juego, expansión independiente, remake, remaster, versión ampliada y
+            // port (sin DLC, paquetes ni mods).
+            const string Fields = "fields name,first_release_date,cover.image_id;";
+            const string Filter = "version_parent = null & game_type = (0,4,8,9,10,11)";
+            var safe = Escape(text);
+            var games = await Client().QueryAsync<Game>(IGDBClient.Endpoints.Games,
+                query: $"search \"{safe}\"; {Fields} where {Filter}; limit 8;").ConfigureAwait(false);
+            // La búsqueda de IGDB no encuentra palabras a medio escribir («hollow kn»):
+            // entonces se buscan los nombres que lo contienen, los más conocidos primero
+            if (games is not { Length: > 0 })
+                games = await Client().QueryAsync<Game>(IGDBClient.Endpoints.Games,
+                    query: $"{Fields} where name ~ *\"{safe}\"* & {Filter}; sort total_rating_count desc; limit 8;")
+                    .ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+            return RankSuggestions(text, (games ?? [])
+                .Where(g => !string.IsNullOrWhiteSpace(g.Name))
+                .Select(g => new GameSuggestion(g.Name.Trim(), g.FirstReleaseDate?.Year, g.Cover?.Value?.ImageId)));
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Sin red, claves no válidas, límite de peticiones…: simplemente no hay sugerencias
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// Ordena las sugerencias: primero la que se llama exactamente como lo escrito, luego
+    /// las que empiezan igual y después el resto, respetando el orden de IGDB dentro de cada grupo.
+    /// </summary>
+    public static IReadOnlyList<GameSuggestion> RankSuggestions(string text, IEnumerable<GameSuggestion> results)
+    {
+        var wanted = Normalize(text);
+        return results
+            .Select((r, i) => (r, i, n: Normalize(r.Name)))
+            .OrderBy(x => x.n == wanted ? 0 : x.n.StartsWith(wanted, StringComparison.Ordinal) ? 1 : 2)
+            .ThenBy(x => x.i)
+            .Select(x => x.r)
+            .ToList();
+    }
+
+    /// <summary>Miniatura de la portada de una sugerencia (90×128), o null si falla.</summary>
+    public static async Task<byte[]?> DownloadThumbnailAsync(string imageId, CancellationToken ct = default)
+    {
+        try
+        {
+            return await Http.GetByteArrayAsync(ImageUrl("t_cover_small", imageId), ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Descarga y guarda en caché la portada elegida para un juego (la de la sugerencia que
+    /// eligió el usuario), sustituyendo la que hubiera.
+    /// </summary>
+    public async Task<string> SaveCoverAsync(string gameName, string imageId, CancellationToken ct = default)
+    {
+        var cacheFile = Path.Combine(AppPaths.CoverCacheDir, CacheKey(gameName) + ".jpg");
+        var bytes = await Http.GetByteArrayAsync(ImageUrl("t_cover_big", imageId), ct).ConfigureAwait(false);
+
+        // Escritura atómica: primero a un temporal y luego se mueve
+        var tmp = cacheFile + ".tmp";
+        await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
+        File.Move(tmp, cacheFile, overwrite: true);
+        return cacheFile;
+    }
+
+    private static string ImageUrl(string size, string imageId) =>
+        $"https://images.igdb.com/igdb/image/upload/{size}/{imageId}.jpg";
+
+    // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
+    private static string Escape(string text) => text.Replace("\\", "\\\\").Replace("\"", "\\\"");
+
+    private IGDBClient Client()
+    {
         // Si el usuario cambia las claves en Ajustes, se crea un cliente nuevo
         var key = _options.ClientId + "\n" + _options.ClientSecret;
         if (_client == null || _clientKey != key)
@@ -43,23 +142,7 @@ public sealed class CoverService
             _client = new IGDBClient(_options.ClientId, _options.ClientSecret);
             _clientKey = key;
         }
-
-        // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
-        var safeName = gameName.Replace("\\", "\\\\").Replace("\"", "\\\"");
-        var games = await _client.QueryAsync<Game>(IGDBClient.Endpoints.Games,
-            query: $"search \"{safeName}\"; fields id,name,cover.image_id; limit 10;").ConfigureAwait(false);
-
-        var imageId = PickCover(gameName, games?.Select(g => ((string?)g.Name, g.Cover?.Value?.ImageId)) ?? []);
-        if (imageId == null) return null;
-
-        var url = $"https://images.igdb.com/igdb/image/upload/t_cover_big/{imageId}.jpg";
-        var bytes = await Http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
-
-        // Escritura atómica: primero a un temporal y luego se mueve
-        var tmp = cacheFile + ".tmp";
-        await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
-        File.Move(tmp, cacheFile, overwrite: true);
-        return cacheFile;
+        return _client;
     }
 
     /// <summary>
