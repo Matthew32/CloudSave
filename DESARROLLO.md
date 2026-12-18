@@ -33,6 +33,27 @@ de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS
 | `packaging/` | AppImage (`linux/build-appimage.sh`) e instalador de Windows (`windows/cloudsave.iss`, Inno Setup) |
 | `docs/` | Web y política de privacidad (GitHub Pages) |
 
+## Idiomas
+
+La interfaz está en español y en inglés. El texto en español del código es la clave, y
+[`src/CloudSave.Core/Localization/en.json`](src/CloudSave.Core/Localization/en.json) tiene su traducción:
+
+- En C#: `L.T("Biblioteca")` o, con valores, `L.T($"Sincronizando {juego}…")`. La clave de esta
+  última es `Sincronizando {0}…` (los huecos se numeran en orden).
+- En XAML: `Text="{l:T 'Biblioteca'}"`, con `xmlns:l="using:CloudSave.Desktop.Localization"`.
+- Escribe frases completas: no juntes trozos traducidos con `+`, porque el orden de las palabras cambia
+  entre idiomas.
+- `$"…"` tiene que ir directamente dentro de `L.T(...)`. Si pasa antes por una variable o un `?:`, se
+  convierte en texto normal y la clave lleva los valores dentro.
+
+Al añadir o cambiar un texto, añade su traducción a `en.json`. La prueba
+`Every_text_in_the_code_has_an_English_translation_with_the_same_placeholders` falla si falta alguna,
+si sobra o si no tiene los mismos `{0}`, `{1}`…
+
+El idioma se elige al arrancar (`L.Use` en `Program.cs`), con el de Ajustes o, si no hay, el del
+sistema: español si el sistema está en español, si no inglés. Los registros del servicio en segundo
+plano se quedan en español.
+
 ## Publicar una versión
 
 El flujo [`.github/workflows/release.yml`](.github/workflows/release.yml) construye la AppImage y el

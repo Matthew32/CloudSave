@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:CloudSave.Desktop.Localization"
         xmlns:vm="using:CloudSave.Desktop.ViewModels"
         x:Class="CloudSave.Desktop.Views.GameEditorWindow"
         x:DataType="vm:GameEditorViewModel"
@@ -14,12 +15,12 @@
     <StackPanel Spacing="2">
       <TextBlock Classes="pageTitle" FontSize="20" Text="{Binding Heading}" />
       <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="CloudSave sube a Google Drive la carpeta donde el juego guarda las partidas." />
+                 Text="{l:T 'CloudSave sube a Google Drive la carpeta donde el juego guarda las partidas.'}" />
     </StackPanel>
 
     <StackPanel Spacing="6">
-      <TextBlock Text="Nombre del juego" FontWeight="SemiBold" />
-      <AutoCompleteBox Text="{Binding Name}" Watermark="Ej.: Elden Ring" IsEnabled="{Binding CanEditName}"
+      <TextBlock Text="{l:T 'Nombre del juego'}" FontWeight="SemiBold" />
+      <AutoCompleteBox Text="{Binding Name}" Watermark="{l:T 'Ej.: Elden Ring'}" IsEnabled="{Binding CanEditName}"
                        AsyncPopulator="{Binding SearchGames}" SelectedItem="{Binding SelectedSuggestion}"
                        FilterMode="None" MinimumPrefixLength="2" MinimumPopulateDelay="0:0:0.35"
                        MaxDropDownHeight="360" IsTextCompletionEnabled="False">
@@ -42,17 +43,17 @@
     </StackPanel>
 
     <StackPanel Spacing="6">
-      <TextBlock Text="Carpeta de partidas guardadas" FontWeight="SemiBold" />
+      <TextBlock Text="{l:T 'Carpeta de partidas guardadas'}" FontWeight="SemiBold" />
       <DockPanel>
-        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding BrowsePathSaveCommand}" ToolTip.Tip="Examinar…">
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding BrowsePathSaveCommand}" ToolTip.Tip="{l:T 'Examinar…'}">
           <Path Classes="icon small" Data="{StaticResource IconFolder}" />
         </Button>
-        <TextBox Text="{Binding PathSave}" Watermark="Ej.: ~/.local/share/Steam/steamapps/compatdata/…" />
+        <TextBox Text="{Binding PathSave}" Watermark="{l:T 'Ej.: ~/.local/share/Steam/steamapps/compatdata/…'}" />
       </DockPanel>
       <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding PathSaveHint}" />
       <Border Classes="banner" Padding="10,8" IsVisible="{Binding DetectedText, Converter={x:Static ObjectConverters.IsNotNull}}">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center" Content="Usar esta"
+          <Button DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center" Content="{l:T 'Usar esta'}"
                   Command="{Binding UseDetectedCommand}"
                   IsVisible="{Binding DetectedPath, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding DetectedText}" />
@@ -61,12 +62,12 @@
     </StackPanel>
 
     <StackPanel Spacing="6">
-      <TextBlock Text="Carpeta del juego" FontWeight="SemiBold" />
+      <TextBlock Text="{l:T 'Carpeta del juego'}" FontWeight="SemiBold" />
       <DockPanel>
-        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding BrowsePathCommand}" ToolTip.Tip="Examinar…">
+        <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding BrowsePathCommand}" ToolTip.Tip="{l:T 'Examinar…'}">
           <Path Classes="icon small" Data="{StaticResource IconFolder}" />
         </Button>
-        <TextBox Text="{Binding Path}" Watermark="Dónde está instalado" />
+        <TextBox Text="{Binding Path}" Watermark="{l:T 'Dónde está instalado'}" />
       </DockPanel>
     </StackPanel>
 
@@ -83,18 +84,18 @@
               Foreground="{StaticResource ErrorBrush}">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Path Classes="icon small" Data="{StaticResource IconTrash}" Stroke="{StaticResource ErrorBrush}" />
-          <TextBlock Text="Borrar juego" />
+          <TextBlock Text="{l:T 'Borrar juego'}" />
         </StackPanel>
       </Button>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
-        <Button Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" MinWidth="96"
+        <Button Content="{l:T 'Cancelar'}" IsCancel="True" Command="{Binding CancelCommand}" MinWidth="96"
                 HorizontalContentAlignment="Center" />
         <Button IsDefault="True" Command="{Binding SaveCommand}" MinWidth="96" Classes="accent"
                 HorizontalContentAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Classes="icon small" Data="{StaticResource IconCheck}" />
-            <TextBlock Text="Guardar" />
+            <TextBlock Text="{l:T 'Guardar'}" />
           </StackPanel>
         </Button>
       </StackPanel>

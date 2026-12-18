@@ -1,5 +1,7 @@
 # CloudSave
 
+*[Read in English](README.en.md)*
+
 **Tus partidas guardadas, en todos tus PCs.** CloudSave guarda las partidas de tus juegos en tu propio
 Google Drive y las mantiene iguales en todos tus ordenadores, con Windows o con Linux. Juegas en un
 equipo, cierras el juego y, al abrirlo en otro, sigues donde lo dejaste.
@@ -9,6 +11,8 @@ equipo, cierras el juego y, al abrirlo en otro, sigues donde lo dejaste.
 🌐 [Web](https://musbeldeveloper.github.io/CloudSave/) ·
 ⬇️ [Descargar](https://github.com/MusbelDeveloper/CloudSave/releases/latest) ·
 🔒 [Privacidad](https://musbeldeveloper.github.io/CloudSave/privacidad.html)
+
+CloudSave está en español y en inglés. Usa el idioma del sistema; puedes cambiarlo en Ajustes → «Idioma».
 
 ## Qué hace
 

@@ -3,6 +3,7 @@ using CloudSave.Core.Data;
 using CloudSave.Core.Models;
 using CloudSave.Core.Services;
 using Microsoft.EntityFrameworkCore;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Sync;
 
@@ -94,14 +95,14 @@ public sealed class SaveSyncService
         if (remote == null)
         {
             return localEmpty
-                ? Report(game, SyncOutcome.NothingToSync, "No hay partidas ni en local ni en la nube.")
+                ? Report(game, SyncOutcome.NothingToSync, L.T("No hay partidas ni en local ni en la nube."))
                 : await UploadCoreAsync(game, folderId, savePath, ct);
         }
 
         if (localHash == remote.Hash)
         {
             _state.Set(gameId, new GameSyncState { Hash = localHash, RemoteFileId = remote.Id, SyncedAtUtc = DateTime.UtcNow });
-            return Report(game, SyncOutcome.UpToDate, "Ya está sincronizado.");
+            return Report(game, SyncOutcome.UpToDate, L.T("Ya está sincronizado."));
         }
 
         // Sin partidas locales: no hay nada que perder, se descarga
@@ -124,7 +125,7 @@ public sealed class SaveSyncService
         {
             ConflictChoice.UploadLocal => await UploadCoreAsync(game, folderId, savePath, ct),
             ConflictChoice.DownloadRemote => await DownloadCoreAsync(game, savePath, remote, ct),
-            _ => Report(game, SyncOutcome.Skipped, "Conflicto sin resolver: no se ha hecho nada."),
+            _ => Report(game, SyncOutcome.Skipped, L.T("Conflicto sin resolver: no se ha hecho nada.")),
         };
     }
 
@@ -136,7 +137,7 @@ public sealed class SaveSyncService
     {
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
         if (SaveArchive.ListFiles(savePath).Count == 0)
-            throw new CloudSaveException($"La carpeta de partidas de \"{game.Name}\" está vacía.");
+            throw new CloudSaveException(L.T($"La carpeta de partidas de \"{game.Name}\" está vacía."));
         return await UploadCoreAsync(game, folderId, savePath, ct);
     }
 
@@ -148,7 +149,7 @@ public sealed class SaveSyncService
     {
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
         var remote = await GetLatestAsync(folderId, ct)
-                     ?? throw new CloudSaveException($"No hay ninguna copia de \"{game.Name}\" en la nube.");
+                     ?? throw new CloudSaveException(L.T($"No hay ninguna copia de \"{game.Name}\" en la nube."));
         return await DownloadCoreAsync(game, savePath, remote, ct);
     }
 
@@ -172,7 +173,7 @@ public sealed class SaveSyncService
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
         var all = await _remote.ListAsync(folderId, ct);
         var chosen = all.FirstOrDefault(b => b.Id == backupId)
-                     ?? throw new CloudSaveException("Esa copia ya no está en la nube (puede que se haya borrado por antigua).");
+                     ?? throw new CloudSaveException(L.T("Esa copia ya no está en la nube (puede que se haya borrado por antigua)."));
         var latest = all.OrderByDescending(b => b.CreatedUtc).First();
 
         var downloaded = await DownloadCoreAsync(game, savePath, chosen, ct);
@@ -181,7 +182,7 @@ public sealed class SaveSyncService
         await UploadCoreAsync(game, folderId, savePath, ct);
         var when = chosen.CreatedUtc.ToLocalTime().ToString("g");
         return Report(game, SyncOutcome.Downloaded,
-            $"Restaurada la copia del {when} y subida como la más reciente, para que tus otros PCs también la usen.");
+            L.T($"Restaurada la copia del {when} y subida como la más reciente, para que tus otros PCs también la usen."));
     }
 
     /// <summary>Olvida el estado de sincronización (al borrar el juego).</summary>
@@ -218,7 +219,7 @@ public sealed class SaveSyncService
             _state.Set(game.Id, new GameSyncState { Hash = hash, RemoteFileId = fileId, SyncedAtUtc = now });
             await MarkUploadedAsync(game.Id, now.ToLocalTime(), ct);
             await PruneRemoteAsync(folderId, ct);
-            return Report(game, SyncOutcome.Uploaded, "Partidas subidas.");
+            return Report(game, SyncOutcome.Uploaded, L.T("Partidas subidas."));
         }
         finally
         {
@@ -237,15 +238,15 @@ public sealed class SaveSyncService
             await Task.Run(() =>
             {
                 if (SaveArchive.ComputeZipHash(zipPath) != remote.Hash)
-                    throw new CloudSaveException($"La copia descargada de \"{game.Name}\" está dañada; no se ha tocado nada.");
+                    throw new CloudSaveException(L.T($"La copia descargada de \"{game.Name}\" está dañada; no se ha tocado nada."));
 
                 BackupLocal(game.Id, savePath);
                 SaveArchive.RestoreZip(zipPath, savePath, _workDir);
             }, ct);
 
             _state.Set(game.Id, new GameSyncState { Hash = remote.Hash, RemoteFileId = remote.Id, SyncedAtUtc = DateTime.UtcNow });
-            var from = string.IsNullOrEmpty(remote.Machine) ? "" : $" (subidas desde {remote.Machine})";
-            return Report(game, SyncOutcome.Downloaded, $"Partidas descargadas{from}.");
+            var from = string.IsNullOrEmpty(remote.Machine) ? "" : L.T($" (subidas desde {remote.Machine})");
+            return Report(game, SyncOutcome.Downloaded, L.T($"Partidas descargadas{from}."));
         }
         finally
         {
@@ -292,14 +293,14 @@ public sealed class SaveSyncService
                    ?? throw new CloudSaveException("El juego ya no existe.");
 
         if (game.Folder == null || string.IsNullOrEmpty(game.Folder.DriveId))
-            throw new CloudSaveException($"\"{game.Name}\" no tiene carpeta en la nube.");
+            throw new CloudSaveException(L.T($"\"{game.Name}\" no tiene carpeta en la nube."));
         if (string.IsNullOrWhiteSpace(game.PathSave))
-            throw new CloudSaveException($"\"{game.Name}\" no tiene carpeta de partidas.");
+            throw new CloudSaveException(L.T($"\"{game.Name}\" no tiene carpeta de partidas."));
 
         var savePath = ExpandPath(game.PathSave);
         if (LooksLikeOtherOs(savePath))
             throw new CloudSaveException(
-                $"La carpeta de partidas de \"{game.Name}\" es de otro sistema:\n{game.PathSave}\nEdita el juego y elige la carpeta de este equipo.");
+                L.T($"La carpeta de partidas de \"{game.Name}\" es de otro sistema:\n{game.PathSave}\nEdita el juego y elige la carpeta de este equipo."));
         // También aquí (no solo al guardar el juego): protege bases de datos de versiones
         // anteriores y el servicio en segundo plano
         if (SavePathGuard.Check(savePath) is { } problem)

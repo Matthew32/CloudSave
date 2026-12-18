@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Configuration;
 
@@ -52,7 +53,7 @@ public static class UserKeys
         }
         catch (JsonException e)
         {
-            throw new InvalidDataException($"{file} no es un JSON válido: {e.Message}", e);
+            throw new InvalidDataException(L.T($"{file} no es un JSON válido: {e.Message}"), e);
         }
     }
 

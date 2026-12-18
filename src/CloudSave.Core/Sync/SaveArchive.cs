@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Sync;
 
@@ -112,14 +113,14 @@ public static class SaveArchive
             {
                 if (zip.Entries.Count > MaxRestoreEntries ||
                     zip.Entries.Sum(e => e.Length) > MaxRestoreBytes)
-                    throw new InvalidDataException("La copia es demasiado grande para ser una carpeta de partidas.");
+                    throw new InvalidDataException(L.T("La copia es demasiado grande para ser una carpeta de partidas."));
                 foreach (var entry in zip.Entries)
                 {
                     var relative = entry.FullName.Replace('\\', '/');
                     if (relative.EndsWith('/')) continue; // carpeta
                     var target = Path.GetFullPath(Path.Combine(staging, relative));
                     if (!target.StartsWith(stagingRoot, StringComparison.Ordinal))
-                        throw new InvalidDataException($"Entrada no válida en el zip: {entry.FullName}");
+                        throw new InvalidDataException(L.T($"Entrada no válida en el zip: {entry.FullName}"));
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                     entry.ExtractToFile(target, overwrite: true);
                 }
@@ -131,7 +132,7 @@ public static class SaveArchive
             foreach (var entry in Directory.EnumerateFileSystemEntries(staging, "*", SearchOption.AllDirectories))
                 if (PassesThroughLink(directory, Path.Combine(directory, Path.GetRelativePath(staging, entry))))
                     throw new InvalidDataException(
-                        $"No se puede restaurar {Path.GetRelativePath(staging, entry)}: en la carpeta hay un enlace simbólico en su lugar.");
+                        L.T($"No se puede restaurar {Path.GetRelativePath(staging, entry)}: en la carpeta hay un enlace simbólico en su lugar."));
             ClearDirectory(directory);
             CopyDirectory(staging, directory);
         }
@@ -175,7 +176,7 @@ public static class SaveArchive
         {
             var dest = Path.Combine(target, Path.GetRelativePath(source, dir));
             if (PassesThroughLink(target, dest))
-                throw new InvalidDataException($"No se restaura {Path.GetRelativePath(source, dir)}: pasa por un enlace simbólico.");
+                throw new InvalidDataException(L.T($"No se restaura {Path.GetRelativePath(source, dir)}: pasa por un enlace simbólico."));
             Directory.CreateDirectory(dest);
         }
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
@@ -184,7 +185,7 @@ public static class SaveArchive
             // Nunca se escribe a través de un enlace simbólico que haya en la carpeta:
             // acabaría fuera de ella
             if (PassesThroughLink(target, dest))
-                throw new InvalidDataException($"No se restaura {Path.GetRelativePath(source, file)}: pasa por un enlace simbólico.");
+                throw new InvalidDataException(L.T($"No se restaura {Path.GetRelativePath(source, file)}: pasa por un enlace simbólico."));
             File.Copy(file, dest, overwrite: true);
             File.SetLastWriteTime(dest, File.GetLastWriteTime(file));
         }

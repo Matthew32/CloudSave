@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:CloudSave.Desktop.Localization"
         xmlns:vm="using:CloudSave.Desktop.ViewModels"
         x:Class="CloudSave.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -23,7 +24,7 @@
           </Border>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="CloudSave" FontSize="17" FontWeight="Bold" />
-            <TextBlock Text="Tus partidas, en todos tus PCs" FontSize="11" Classes="muted" />
+            <TextBlock Text="{l:T 'Tus partidas, en todos tus PCs'}" FontSize="11" Classes="muted" />
           </StackPanel>
         </StackPanel>
 
@@ -47,7 +48,7 @@
                     Classes="accent" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="icon small" Data="{StaticResource IconCloud}" />
-                <TextBlock Text="Conectar Drive" />
+                <TextBlock Text="{l:T 'Conectar Drive'}" />
               </StackPanel>
             </Button>
           </StackPanel>
@@ -57,19 +58,19 @@
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Classes="icon" Data="{StaticResource IconLibrary}" />
-              <TextBlock Text="Biblioteca" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Biblioteca'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Classes="icon" Data="{StaticResource IconList}" />
-              <TextBlock Text="Lista" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Lista'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Classes="icon" Data="{StaticResource IconSettings}" />
-              <TextBlock Text="Ajustes" VerticalAlignment="Center" />
+              <TextBlock Text="{l:T 'Ajustes'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
         </ListBox>
@@ -86,26 +87,26 @@
           <TextBlock Classes="muted" Text="{Binding Summary}" IsVisible="{Binding !IsSettingsPage}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <TextBox Width="220" Watermark="Buscar juego…" Text="{Binding SearchText}"
+          <TextBox Width="220" Watermark="{l:T 'Buscar juego…'}" Text="{Binding SearchText}"
                    IsVisible="{Binding ShowSearch}" VerticalContentAlignment="Center">
             <TextBox.InnerLeftContent>
               <Path Classes="icon small" Data="{StaticResource IconSearch}" Margin="10,0,0,0" Opacity="0.6" />
             </TextBox.InnerLeftContent>
           </TextBox>
-          <Button Command="{Binding RefreshCommand}" ToolTip.Tip="Recargar" IsVisible="{Binding ShowSearch}">
+          <Button Command="{Binding RefreshCommand}" ToolTip.Tip="{l:T 'Recargar'}" IsVisible="{Binding ShowSearch}">
             <Path Classes="icon small" Data="{StaticResource IconSync}" />
           </Button>
           <Button Command="{Binding SyncAllCommand}" IsVisible="{Binding ShowSearch}"
-                  ToolTip.Tip="Sube o descarga las partidas de todos los juegos según dónde hayan cambiado">
+                  ToolTip.Tip="{l:T 'Sube o descarga las partidas de todos los juegos según dónde hayan cambiado'}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="icon small" Data="{StaticResource IconCloud}" />
-              <TextBlock Text="Sincronizar todo" />
+              <TextBlock Text="{l:T 'Sincronizar todo'}" />
             </StackPanel>
           </Button>
           <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding ShowSearch}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="icon small" Data="{StaticResource IconPlus}" />
-              <TextBlock Text="Añadir juego" />
+              <TextBlock Text="{l:T 'Añadir juego'}" />
             </StackPanel>
           </Button>
         </StackPanel>
@@ -123,8 +124,8 @@
       <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding HasUpdate}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Content="Ahora no" Command="{Binding DismissUpdateCommand}" />
-            <Button Content="Descargar" Classes="accent" Command="{Binding OpenUpdateCommand}" />
+            <Button Content="{l:T 'Ahora no'}" Command="{Binding DismissUpdateCommand}" />
+            <Button Content="{l:T 'Descargar'}" Classes="accent" Command="{Binding OpenUpdateCommand}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Path Classes="icon" Data="{StaticResource IconCloud}" />
@@ -137,12 +138,12 @@
       <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding IsSessionExpired}"
               BorderBrush="{StaticResource WarnBrush}">
         <DockPanel>
-          <Button DockPanel.Dock="Right" Classes="accent" Content="Volver a conectar" VerticalAlignment="Center"
+          <Button DockPanel.Dock="Right" Classes="accent" Content="{l:T 'Volver a conectar'}" VerticalAlignment="Center"
                   Command="{Binding ConnectDriveCommand}" />
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarnBrush}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="620"
-                       Text="La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar para seguir sincronizando." />
+                       Text="{l:T 'La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar para seguir sincronizando.'}" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -152,13 +153,13 @@
               IsVisible="{Binding LoginUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Content="Copiar enlace" Command="{Binding CopyLoginUrlCommand}" />
-            <Button Content="Abrir de nuevo" Classes="accent" Command="{Binding OpenLoginUrlCommand}" />
+            <Button Content="{l:T 'Copiar enlace'}" Command="{Binding CopyLoginUrlCommand}" />
+            <Button Content="{l:T 'Abrir de nuevo'}" Classes="accent" Command="{Binding OpenLoginUrlCommand}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="10">
             <Path Classes="icon" Data="{StaticResource IconCloud}" />
             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
-                       Text="Inicia sesión en Google en el navegador. ¿No se ha abierto? Ábrelo de nuevo o copia el enlace en tu navegador." />
+                       Text="{l:T 'Inicia sesión en Google en el navegador. ¿No se ha abierto? Ábrelo de nuevo o copia el enlace en tu navegador.'}" />
           </StackPanel>
         </DockPanel>
       </Border>
@@ -169,11 +170,11 @@
         <DockPanel IsVisible="{Binding IsLibraryPage}">
           <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding ShowSetupBanner}">
             <DockPanel>
-              <Button DockPanel.Dock="Right" Content="Ver ajustes" Command="{Binding GoToSettingsCommand}" />
+              <Button DockPanel.Dock="Right" Content="{l:T 'Ver ajustes'}" Command="{Binding GoToSettingsCommand}" />
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarnBrush}" />
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
-                           Text="CloudSave no tiene claves de Google: pon las tuyas en Ajustes para poder sincronizar." />
+                           Text="{l:T 'CloudSave no tiene claves de Google: pon las tuyas en Ajustes para poder sincronizar.'}" />
               </StackPanel>
             </DockPanel>
           </Border>
@@ -210,19 +211,19 @@
             <!-- Biblioteca vacía -->
             <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
               <Path Classes="icon large" Data="{StaticResource IconGamepad}" HorizontalAlignment="Center" Opacity="0.5" />
-              <TextBlock Text="Tu biblioteca está vacía" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Text="{l:T 'Tu biblioteca está vacía'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
               <TextBlock Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" TextWrapping="Wrap"
-                         Text="Añade un juego indicando dónde guarda sus partidas y CloudSave las mantendrá a salvo en Google Drive." />
+                         Text="{l:T 'Añade un juego indicando dónde guarda sus partidas y CloudSave las mantendrá a salvo en Google Drive.'}" />
               <Button Classes="accent" Command="{Binding AddCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="icon small" Data="{StaticResource IconPlus}" />
-                  <TextBlock Text="Añadir el primer juego" />
+                  <TextBlock Text="{l:T 'Añadir el primer juego'}" />
                 </StackPanel>
               </Button>
             </StackPanel>
 
             <TextBlock IsVisible="{Binding NoResults}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       Text="Ningún juego coincide con la búsqueda." />
+                       Text="{l:T 'Ningún juego coincide con la búsqueda.'}" />
 
             <!-- Oculto con la biblioteca vacía: si no, tapa el botón «Añadir el primer juego» y se queda con sus clics -->
             <ScrollViewer Padding="20,0,20,20" IsVisible="{Binding !IsEmpty}">
@@ -237,13 +238,13 @@
                     <Border Classes="gameCard" ToolTip.Tip="{Binding StatusDetail}" DoubleTapped="OnCardDoubleTapped">
                       <Border.ContextMenu>
                         <ContextMenu>
-                          <MenuItem Header="Sincronizar" Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Subir ahora (forzar)" Command="{Binding Owner.ForceUploadCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Restaurar desde la nube…" Command="{Binding Owner.ForceDownloadCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Versiones anteriores…" Command="{Binding Owner.ShowVersionsCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Sincronizar'}" Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Subir ahora (forzar)'}" Command="{Binding Owner.ForceUploadCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Restaurar desde la nube…'}" Command="{Binding Owner.ForceDownloadCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Versiones anteriores…'}" Command="{Binding Owner.ShowVersionsCommand}" CommandParameter="{Binding}" />
                           <Separator />
-                          <MenuItem Header="Abrir carpeta de partidas" Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}" />
-                          <MenuItem Header="Editar…" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Abrir carpeta de partidas'}" Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="{l:T 'Editar…'}" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
                         </ContextMenu>
                       </Border.ContextMenu>
 
@@ -275,7 +276,7 @@
                             <Border Background="#99000000" IsVisible="{Binding IsSyncing}">
                               <StackPanel VerticalAlignment="Center" Spacing="8">
                                 <ProgressBar IsIndeterminate="True" Width="90" />
-                                <TextBlock Text="Sincronizando…" Foreground="White" HorizontalAlignment="Center" FontSize="12" />
+                                <TextBlock Text="{l:T 'Sincronizando…'}" Foreground="White" HorizontalAlignment="Center" FontSize="12" />
                               </StackPanel>
                             </Border>
 
@@ -288,15 +289,15 @@
                                 </LinearGradientBrush>
                               </Border.Background>
                               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8">
-                                <Button Classes="round" ToolTip.Tip="Sincronizar"
+                                <Button Classes="round" ToolTip.Tip="{l:T 'Sincronizar'}"
                                         Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}">
                                   <Path Classes="icon small" Data="{StaticResource IconSync}" />
                                 </Button>
-                                <Button Classes="round" ToolTip.Tip="Abrir carpeta de partidas"
+                                <Button Classes="round" ToolTip.Tip="{l:T 'Abrir carpeta de partidas'}"
                                         Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}">
                                   <Path Classes="icon small" Data="{StaticResource IconFolder}" />
                                 </Button>
-                                <Button Classes="round" ToolTip.Tip="Editar"
+                                <Button Classes="round" ToolTip.Tip="{l:T 'Editar'}"
                                         Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}">
                                   <Path Classes="icon small" Data="{StaticResource IconEdit}" />
                                 </Button>
@@ -325,18 +326,18 @@
                     HeadersVisibility="Column" DoubleTapped="OnGridDoubleTapped">
             <DataGrid.ContextMenu>
               <ContextMenu>
-                <MenuItem Header="Sincronizar" Command="{Binding SyncCommand}" />
-                <MenuItem Header="Subir ahora (forzar)" Command="{Binding ForceUploadCommand}" />
-                <MenuItem Header="Restaurar desde la nube…" Command="{Binding ForceDownloadCommand}" />
-                <MenuItem Header="Versiones anteriores…" Command="{Binding ShowVersionsCommand}" />
+                <MenuItem Header="{l:T 'Sincronizar'}" Command="{Binding SyncCommand}" />
+                <MenuItem Header="{l:T 'Subir ahora (forzar)'}" Command="{Binding ForceUploadCommand}" />
+                <MenuItem Header="{l:T 'Restaurar desde la nube…'}" Command="{Binding ForceDownloadCommand}" />
+                <MenuItem Header="{l:T 'Versiones anteriores…'}" Command="{Binding ShowVersionsCommand}" />
                 <Separator />
-                <MenuItem Header="Abrir carpeta de partidas" Command="{Binding OpenSaveFolderCommand}" />
-                <MenuItem Header="Editar…" Command="{Binding EditCommand}" />
+                <MenuItem Header="{l:T 'Abrir carpeta de partidas'}" Command="{Binding OpenSaveFolderCommand}" />
+                <MenuItem Header="{l:T 'Editar…'}" Command="{Binding EditCommand}" />
               </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-              <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="2*" />
-              <DataGridTemplateColumn Header="Estado" Width="Auto">
+              <DataGridTextColumn Header="{l:T 'Nombre'}" Binding="{Binding Name}" Width="2*" />
+              <DataGridTemplateColumn Header="{l:T 'Estado'}" Width="Auto">
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate DataType="vm:GameCardViewModel">
                     <Border Classes="badge" Classes.ok="{Binding IsSynced}" Classes.warn="{Binding IsConflict}"
@@ -346,9 +347,9 @@
                   </DataTemplate>
                 </DataGridTemplateColumn.CellTemplate>
               </DataGridTemplateColumn>
-              <DataGridTextColumn Header="Carpeta de partidas" Binding="{Binding PathSave}" Width="3*" />
-              <DataGridTextColumn Header="Última subida" Binding="{Binding UploadDate, StringFormat={}{0:g}}" Width="Auto" />
-              <DataGridTextColumn Header="Añadido" Binding="{Binding Created, StringFormat={}{0:d}}" Width="Auto" />
+              <DataGridTextColumn Header="{l:T 'Carpeta de partidas'}" Binding="{Binding PathSave}" Width="3*" />
+              <DataGridTextColumn Header="{l:T 'Última subida'}" Binding="{Binding UploadDate, StringFormat={}{0:g}}" Width="Auto" />
+              <DataGridTextColumn Header="{l:T 'Añadido'}" Binding="{Binding Created, StringFormat={}{0:d}}" Width="Auto" />
             </DataGrid.Columns>
           </DataGrid>
         </Border>
@@ -360,8 +361,8 @@
             <Border Classes="panel">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="4">
-                  <TextBlock Classes="sectionTitle" Text="Apariencia" />
-                  <TextBlock Classes="muted" Text="Tema claro, oscuro o el mismo que el sistema." />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Apariencia'}" />
+                  <TextBlock Classes="muted" Text="{l:T 'Tema claro, oscuro o el mismo que el sistema.'}" />
                 </StackPanel>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedIndex="{Binding ThemeIndex}"
                           MinWidth="180" VerticalAlignment="Center" />
@@ -371,12 +372,23 @@
             <Border Classes="panel">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="4">
-                  <TextBlock Classes="sectionTitle" Text="Versiones nuevas" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Idioma'}" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="{l:T 'Idioma de CloudSave. Se aplica al volver a abrirlo.'}" />
+                </StackPanel>
+                <ComboBox Grid.Column="1" ItemsSource="{Binding LanguageOptions}" SelectedIndex="{Binding LanguageIndex}"
+                          MinWidth="180" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+
+            <Border Classes="panel">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="4">
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Versiones nuevas'}" />
                   <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Al abrir CloudSave, mira en GitHub si hay una versión más nueva y te avisa. No descarga ni instala nada por su cuenta." />
+                             Text="{l:T 'Al abrir CloudSave, mira en GitHub si hay una versión más nueva y te avisa. No descarga ni instala nada por su cuenta.'}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckForUpdates}" VerticalAlignment="Center" Margin="16,0,0,0"
-                              OnContent="Activado" OffContent="Desactivado" />
+                              OnContent="{l:T 'Activado'}" OffContent="{l:T 'Desactivado'}" />
               </Grid>
             </Border>
 
@@ -387,35 +399,35 @@
                   <TextBlock Classes="sectionTitle" Text="Google Drive" />
                 </StackPanel>
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                  <TextBlock Classes="muted" Text="Sesión" Margin="0,0,24,8" />
+                  <TextBlock Classes="muted" Text="{l:T 'Sesión'}" Margin="0,0,24,8" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
                     <Ellipse Classes="dot" Classes.on="{Binding IsDriveConnected}" />
                     <TextBlock Text="{Binding DriveStatusText}" />
                   </StackPanel>
-                  <TextBlock Grid.Row="1" Classes="muted" Text="Cuenta" Margin="0,0,24,0"
+                  <TextBlock Grid.Row="1" Classes="muted" Text="{l:T 'Cuenta'}" Margin="0,0,24,0"
                              IsVisible="{Binding HasAccount}" />
                   <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AccountText}" TextWrapping="Wrap"
                                        IsVisible="{Binding HasAccount}" />
                 </Grid>
                 <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
-                           Text="Al conectar eliges la cuenta de Google en el navegador. CloudSave solo puede ver los archivos que crea él mismo, en la carpeta CloudSave de tu Drive." />
+                           Text="{l:T 'Al conectar eliges la cuenta de Google en el navegador. CloudSave solo puede ver los archivos que crea él mismo, en la carpeta CloudSave de tu Drive.'}" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Button Classes="accent" Command="{Binding ConnectDriveCommand}" IsVisible="{Binding !IsDriveConnected}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Path Classes="icon small" Data="{StaticResource IconCloud}" />
-                      <TextBlock Text="Conectar" />
+                      <TextBlock Text="{l:T 'Conectar'}" />
                     </StackPanel>
                   </Button>
                   <Button Command="{Binding SwitchAccountCommand}" IsVisible="{Binding IsDriveConnected}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Path Classes="icon small" Data="{StaticResource IconSync}" />
-                      <TextBlock Text="Cambiar de cuenta" />
+                      <TextBlock Text="{l:T 'Cambiar de cuenta'}" />
                     </StackPanel>
                   </Button>
                   <Button Command="{Binding DisconnectDriveCommand}" IsVisible="{Binding IsDriveConnected}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Path Classes="icon small" Data="{StaticResource IconLogOut}" />
-                      <TextBlock Text="Cerrar sesión" />
+                      <TextBlock Text="{l:T 'Cerrar sesión'}" />
                     </StackPanel>
                   </Button>
                 </StackPanel>
@@ -426,20 +438,20 @@
               <StackPanel Spacing="12">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Classes="icon" Data="{StaticResource IconSettings}" />
-                  <TextBlock Classes="sectionTitle" Text="Claves de la aplicación" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Claves de la aplicación'}" />
                 </StackPanel>
                 <TextBlock Classes="muted" TextWrapping="Wrap"
-                           Text="Identifican a CloudSave ante Google y ante IGDB (portadas). No hace falta tocarlas: solo si prefieres usar tu propio proyecto de Google Cloud o CloudSave no trae claves." />
+                           Text="{l:T 'Identifican a CloudSave ante Google y ante IGDB (portadas). No hace falta tocarlas: solo si prefieres usar tu propio proyecto de Google Cloud o CloudSave no trae claves.'}" />
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                   <TextBlock Classes="muted" Text="Google Drive" Margin="0,0,24,8" />
                   <TextBlock Grid.Column="1" Text="{Binding GoogleKeysText}" Margin="0,0,0,8" />
-                  <TextBlock Grid.Row="1" Classes="muted" Text="Portadas (IGDB)" Margin="0,0,24,0" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="{l:T 'Portadas (IGDB)'}" Margin="0,0,24,0" />
                   <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IgdbKeysText}" />
                 </Grid>
                 <Button Command="{Binding EditKeysCommand}" HorizontalAlignment="Left">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Path Classes="icon small" Data="{StaticResource IconEdit}" />
-                    <TextBlock Text="Usar mis propias claves…" />
+                    <TextBlock Text="{l:T 'Usar mis propias claves…'}" />
                   </StackPanel>
                 </Button>
               </StackPanel>
@@ -449,7 +461,7 @@
               <StackPanel Spacing="10">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Classes="icon" Data="{StaticResource IconActivity}" />
-                  <TextBlock Classes="sectionTitle" Text="Servicio en segundo plano" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Servicio en segundo plano'}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Ellipse Classes="dot" Classes.on="{Binding IsWorkerAlive}" />
@@ -458,14 +470,14 @@
                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding WorkerPolicy}" />
                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsBackgroundSupported}">
                   <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="Sincronizar en segundo plano" FontWeight="SemiBold" />
+                    <TextBlock Text="{l:T 'Sincronizar en segundo plano'}" FontWeight="SemiBold" />
                     <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
-                               Text="Sigue sincronizando con esta ventana cerrada y arranca solo al iniciar sesión." />
+                               Text="{l:T 'Sigue sincronizando con esta ventana cerrada y arranca solo al iniciar sesión.'}" />
                   </StackPanel>
                   <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsBackgroundEnabled}"
-                                OnContent="Activado" OffContent="Desactivado" Margin="16,0,0,0" />
+                                OnContent="{l:T 'Activado'}" OffContent="{l:T 'Desactivado'}" Margin="16,0,0,0" />
                 </Grid>
-                <TextBlock Classes="muted" Text="Ver su actividad:" IsVisible="{Binding IsBackgroundEnabled}" />
+                <TextBlock Classes="muted" Text="{l:T 'Ver su actividad:'}" IsVisible="{Binding IsBackgroundEnabled}" />
                 <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" Padding="10,6"
                         IsVisible="{Binding IsBackgroundEnabled}">
                   <SelectableTextBlock Text="{Binding WorkerLogHint}" FontFamily="monospace" TextWrapping="Wrap" />
@@ -477,20 +489,20 @@
               <StackPanel Spacing="10">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Path Classes="icon" Data="{StaticResource IconFolder}" />
-                  <TextBlock Classes="sectionTitle" Text="Copias y archivos" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Copias y archivos'}" />
                 </StackPanel>
                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding SyncPolicy}" />
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
-                  <TextBlock Classes="muted" Text="Configuración" Margin="0,0,24,6" />
+                  <TextBlock Classes="muted" Text="{l:T 'Configuración'}" Margin="0,0,24,6" />
                   <SelectableTextBlock Grid.Column="1" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
-                  <TextBlock Grid.Row="1" Classes="muted" Text="Base de datos" Margin="0,0,24,6" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="{l:T 'Base de datos'}" Margin="0,0,24,6" />
                   <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DatabaseFile}" TextWrapping="Wrap" />
-                  <TextBlock Grid.Row="2" Classes="muted" Text="Copias locales" Margin="0,0,24,0" />
+                  <TextBlock Grid.Row="2" Classes="muted" Text="{l:T 'Copias locales'}" Margin="0,0,24,0" />
                   <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BackupsFolder}" TextWrapping="Wrap" />
                 </Grid>
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                  <Button Content="Abrir configuración" Command="{Binding OpenConfigFolderCommand}" />
-                  <Button Content="Abrir copias locales" Command="{Binding OpenBackupsFolderCommand}" />
+                  <Button Content="{l:T 'Abrir configuración'}" Command="{Binding OpenConfigFolderCommand}" />
+                  <Button Content="{l:T 'Abrir copias locales'}" Command="{Binding OpenBackupsFolderCommand}" />
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -498,14 +510,14 @@
             <Border Classes="panel" BorderBrush="{StaticResource ErrorBrush}">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="4">
-                  <TextBlock Classes="sectionTitle" Text="Zona peligrosa" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Zona peligrosa'}" />
                   <TextBlock Classes="muted" TextWrapping="Wrap"
-                             Text="Borra todos los juegos de este equipo. Se te preguntará si quieres borrar también Google Drive." />
+                             Text="{l:T 'Borra todos los juegos de este equipo. Se te preguntará si quieres borrar también Google Drive.'}" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="danger" Command="{Binding ResetAllCommand}" VerticalAlignment="Center" Margin="16,0,0,0">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Path Classes="icon small" Data="{StaticResource IconTrash}" />
-                    <TextBlock Text="Borrar todos los datos" />
+                    <TextBlock Text="{l:T 'Borrar todos los datos'}" />
                   </StackPanel>
                 </Button>
               </Grid>

@@ -6,6 +6,7 @@ using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Services;
 
@@ -87,19 +88,19 @@ public sealed class GoogleDriveService
     }
 
     private string NoSessionMessage => _allowInteractiveLogin
-        ? "No hay sesión de Google Drive. Pulsa «Conectar» en Ajustes."
-        : "No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».";
+        ? L.T("No hay sesión de Google Drive. Pulsa «Conectar» en Ajustes.")
+        : L.T("No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».");
 
     private string ExpiredMessage => _allowInteractiveLogin
-        ? "La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar Google Drive."
-        : "La sesión de Google ha caducado o se ha retirado el permiso. Abre CloudSave y vuelve a conectar Google Drive.";
+        ? L.T("La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar Google Drive.")
+        : L.T("La sesión de Google ha caducado o se ha retirado el permiso. Abre CloudSave y vuelve a conectar Google Drive.");
 
     private async Task<DriveService> GetServiceCoreAsync(bool interactive, CancellationToken ct)
     {
         if (_service != null && IsCurrent()) return _service;
         if (!IsConfigured)
             throw new CloudSaveException(
-                "CloudSave no tiene claves de Google. Ponlas en Ajustes → «Usar mis propias claves».");
+                L.T("CloudSave no tiene claves de Google. Ponlas en Ajustes → «Usar mis propias claves»."));
 
         if (!interactive && !HasStoredToken)
             throw new SessionExpiredException(NoSessionMessage);
@@ -357,7 +358,7 @@ public sealed class GoogleDriveService
         request.Fields = "id";
         var progress = await request.UploadAsync(ct).ConfigureAwait(false);
         if (progress.Status != Google.Apis.Upload.UploadStatus.Completed)
-            throw progress.Exception ?? new IOException($"No se pudo subir {fileName}");
+            throw progress.Exception ?? new IOException(L.T($"No se pudo subir {fileName}"));
         return request.ResponseBody.Id;
     }
 
@@ -366,7 +367,7 @@ public sealed class GoogleDriveService
         var service = await GetServiceAsync(ct).ConfigureAwait(false);
         var progress = await service.Files.Get(fileId).DownloadAsync(destination, ct).ConfigureAwait(false);
         if (progress.Status != Google.Apis.Download.DownloadStatus.Completed)
-            throw progress.Exception ?? new IOException($"No se pudo descargar el archivo {fileId}");
+            throw progress.Exception ?? new IOException(L.T($"No se pudo descargar el archivo {fileId}"));
     }
 
     private async Task<IReadOnlyList<DriveFile>> ListAsync(string query, CancellationToken ct)

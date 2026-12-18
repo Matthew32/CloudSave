@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.Versioning;
 using CloudSave.Core.Services;
 using CloudSave.Worker;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.Services;
 
@@ -48,7 +49,7 @@ public abstract class BackgroundSync
         if (!string.IsNullOrEmpty(appImage) && File.Exists(appImage))
             return (appImage, new[] { "--worker" }, null);
 
-        var exe = Environment.ProcessPath ?? throw new CloudSaveException("No se encuentra el ejecutable de CloudSave.");
+        var exe = Environment.ProcessPath ?? throw new CloudSaveException(L.T("No se encuentra el ejecutable de CloudSave."));
         var dotnetRoot = FrameworkDependentRoot();
         if (Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
         {
@@ -92,12 +93,15 @@ public abstract class BackgroundSync
             RedirectStandardError = true,
         };
         foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi) ?? throw new CloudSaveException($"No se pudo ejecutar {file}.");
+        using var p = Process.Start(psi) ?? throw new CloudSaveException(L.T($"No se pudo ejecutar {file}."));
         var stdout = p.StandardOutput.ReadToEndAsync();
         var stderr = p.StandardError.ReadToEndAsync();
         await p.WaitForExitAsync();
         if (p.ExitCode != 0)
-            throw new CloudSaveException($"{file} {string.Join(' ', args)} falló:\n{(await stderr).Trim()}");
+        {
+            var error = (await stderr).Trim();
+            throw new CloudSaveException(L.T($"{file} {string.Join(' ', args)} falló:\n{error}"));
+        }
         return await stdout;
     }
 }
@@ -248,7 +252,7 @@ public sealed class XdgBackgroundSync : LoginItemBackgroundSync
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config"),
         "autostart", "cloudsave-worker.desktop");
 
-    public override string LogHint => "(sin registro: arranca CloudSave --worker en una terminal para verlo)";
+    public override string LogHint => L.T("(sin registro: arranca CloudSave --worker en una terminal para verlo)");
 
     protected override string CommandLine()
     {
