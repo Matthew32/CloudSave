@@ -40,6 +40,7 @@ public partial class MainWindowViewModel : ObservableObject
         _ui = ui;
         _themeIndex = ui.Theme;
         ApplyTheme(ui.Theme);
+        _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
 
     // ---------------------------------------------------------------- Páginas
@@ -278,6 +279,45 @@ public partial class MainWindowViewModel : ObservableObject
     /// las carpetas de los juegos, pregunta antes de enlazarlos con la nueva.
     /// </summary>
     private async Task SignInAsync()
+    {
+        try
+        {
+            await SignInCoreAsync();
+        }
+        finally
+        {
+            LoginUrl = null;
+        }
+    }
+
+    /// <summary>Dirección de inicio de sesión de Google mientras se espera al navegador.</summary>
+    [ObservableProperty]
+    private string? _loginUrl;
+
+    [RelayCommand]
+    private void OpenLoginUrl()
+    {
+        if (LoginUrl == null) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(LoginUrl) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            _dialogs.Notify("No se pudo abrir el navegador", "Usa «Copiar enlace» y pégalo en tu navegador.",
+                NotificationType.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CopyLoginUrlAsync()
+    {
+        if (LoginUrl == null) return;
+        await _dialogs.CopyToClipboardAsync(LoginUrl);
+        _dialogs.Notify("Enlace copiado", "Pégalo en tu navegador para iniciar sesión.", NotificationType.Success);
+    }
+
+    private async Task SignInCoreAsync()
     {
         SignInCheck check;
         // Si el usuario cierra el navegador sin aceptar, no se queda esperando para siempre

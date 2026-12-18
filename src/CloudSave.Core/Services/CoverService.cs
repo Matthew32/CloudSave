@@ -49,7 +49,7 @@ public sealed class CoverService
         var games = await _client.QueryAsync<Game>(IGDBClient.Endpoints.Games,
             query: $"search \"{safeName}\"; fields id,name,cover.image_id; limit 10;").ConfigureAwait(false);
 
-        var imageId = PickCover(gameName, games?.Select(g => (g.Name, g.Cover?.Value?.ImageId)) ?? []);
+        var imageId = PickCover(gameName, games?.Select(g => ((string?)g.Name, g.Cover?.Value?.ImageId)) ?? []);
         if (imageId == null) return null;
 
         var url = $"https://images.igdb.com/igdb/image/upload/t_cover_big/{imageId}.jpg";

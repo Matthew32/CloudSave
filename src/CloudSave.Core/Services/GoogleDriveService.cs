@@ -46,6 +46,12 @@ public sealed class GoogleDriveService
 
     public bool IsConfigured => _options.IsConfigured;
 
+    /// <summary>
+    /// Se llama con la dirección de inicio de sesión de Google al abrir el navegador, para
+    /// mostrarla por si el navegador no se abre (o se abre en otra ventana).
+    /// </summary>
+    public Action<string>? LoginUrlReady { get; set; }
+
     /// <summary>¿Hay un token guardado de una sesión anterior?</summary>
     public bool HasStoredToken => TokenStamp() != null;
 
@@ -91,7 +97,7 @@ public sealed class GoogleDriveService
                 // sesiones de Google, el usuario elige con cuál guardar las partidas.
                 Prompt = "select_account",
             });
-            _credential = await new AuthorizationCodeInstalledApp(flow, new LocalServerCodeReceiver())
+            _credential = await new AuthorizationCodeInstalledApp(flow, new UrlReportingReceiver(LoginUrlReady))
                 .AuthorizeAsync(UserKey, ct).ConfigureAwait(false);
 
             _service = new DriveService(new BaseClientService.Initializer
@@ -268,4 +274,18 @@ public sealed class GoogleDriveService
 
     /// <summary>Escapa comillas y barras para las consultas "q" de Drive.</summary>
     private static string Escape(string value) => value.Replace("\\", "\\\\").Replace("'", "\\'");
+}
+
+/// <summary>Como LocalServerCodeReceiver, pero además avisa de la dirección que abre.</summary>
+internal sealed class UrlReportingReceiver(Action<string>? onUrl) : LocalServerCodeReceiver
+{
+    protected override bool OpenBrowser(string url)
+    {
+        try { base.OpenBrowser(url); }
+        catch { /* sin navegador: el usuario puede abrir la dirección a mano */ }
+        onUrl?.Invoke(url);
+        // true: si se devuelve false la librería abandona el inicio de sesión, y aún se
+        // puede completar copiando la dirección en el navegador.
+        return true;
+    }
 }

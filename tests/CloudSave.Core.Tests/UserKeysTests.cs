@@ -63,6 +63,7 @@ public sealed class UserKeysTests : IDisposable
         Assert.Equal((null, null), UserKeys.Read(Path.Combine(_dir, "no-existe.json")));
 
     [SkippableUnixFact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public void Save_WritesFileReadableOnlyByOwner()
     {
         File.WriteAllText(File_, "{}");
@@ -75,6 +76,7 @@ public sealed class UserKeysTests : IDisposable
     }
 
     [SkippableUnixFact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public void EnsureDirectory_FixesPermissionsOfExistingFolderAndFiles()
     {
         var tokens = Path.Combine(_dir, "google-token");

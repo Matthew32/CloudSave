@@ -18,6 +18,7 @@ public interface IDialogService
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
     Task<int> ChooseAsync(string title, string message, params string[] options);
     Task<string?> PickFolderAsync(string title, string? startPath = null);
+    Task CopyToClipboardAsync(string text);
     /// <summary>Aviso flotante que desaparece solo (no interrumpe como un diálogo).</summary>
     void Notify(string title, string message, NotificationType type = NotificationType.Information);
 }
@@ -96,6 +97,12 @@ public sealed class DialogService : IDialogService
             SuggestedStartLocation = start,
         });
         return result.Count > 0 ? result[0].TryGetLocalPath() : null;
+    }
+
+    public async Task CopyToClipboardAsync(string text)
+    {
+        if (TopLevel.GetTopLevel(owner)?.Clipboard is { } clipboard)
+            await clipboard.SetTextAsync(text);
     }
 
     private Window ActiveWindow() =>

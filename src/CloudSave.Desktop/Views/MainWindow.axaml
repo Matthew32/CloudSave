@@ -119,6 +119,22 @@
         </StackPanel>
       </Panel>
 
+      <!-- Inicio de sesión de Google en curso -->
+      <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8"
+              IsVisible="{Binding LoginUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Content="Copiar enlace" Command="{Binding CopyLoginUrlCommand}" />
+            <Button Content="Abrir de nuevo" Classes="accent" Command="{Binding OpenLoginUrlCommand}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon" Data="{StaticResource IconCloud}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="520"
+                       Text="Inicia sesión en Google en el navegador. ¿No se ha abierto? Ábrelo de nuevo o copia el enlace en tu navegador." />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <Panel>
 
         <!-- Biblioteca -->
