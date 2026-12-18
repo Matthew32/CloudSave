@@ -44,9 +44,45 @@ public sealed class SaveSyncService
         _backupDir = backupDir ?? Path.Combine(AppPaths.DataDir, "backups");
     }
 
+    /// <summary>Dónde se registra el resultado de cada sincronización (lo lee la interfaz).</summary>
+    public SyncStatusStore? Status { get; init; }
+
+    /// <summary>Archivo de bloqueo compartido por la interfaz y el servicio.</summary>
+    public string? LockFile { get; init; }
+
+    /// <summary>Cuánto esperar si el otro proceso está sincronizando.</summary>
+    public TimeSpan LockTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>Quién sincroniza: "gui" o "worker".</summary>
+    public string Source { get; init; } = "gui";
+
+    /// <summary>
+    /// Ejecuta una operación con el bloqueo entre procesos y registra su resultado.
+    /// </summary>
+    private async Task<SyncReport> GuardedAsync(long gameId, CancellationToken ct, Func<Task<SyncReport>> operation)
+    {
+        using var _ = await SyncLock.AcquireAsync(LockFile ?? Path.Combine(AppPaths.DataDir, "sync.lock"), LockTimeout, ct);
+        try
+        {
+            var report = await operation();
+            var kind = report.Outcome == SyncOutcome.Skipped ? SyncStatusKind.Conflict : SyncStatusKind.Ok;
+            Status?.Set(gameId, kind, report.Message, Source);
+            return report;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Status?.Set(gameId, SyncStatusKind.Error, e.Message, Source);
+            throw;
+        }
+    }
+
     /// <summary>Sincroniza un juego. <paramref name="resolveConflict"/> decide si hay conflicto.</summary>
-    public async Task<SyncReport> SyncAsync(long gameId,
-        Func<SyncConflict, Task<ConflictChoice>> resolveConflict, CancellationToken ct = default)
+    public Task<SyncReport> SyncAsync(long gameId,
+        Func<SyncConflict, Task<ConflictChoice>> resolveConflict, CancellationToken ct = default) =>
+        GuardedAsync(gameId, ct, () => SyncCoreAsync(gameId, resolveConflict, ct));
+
+    private async Task<SyncReport> SyncCoreAsync(long gameId,
+        Func<SyncConflict, Task<ConflictChoice>> resolveConflict, CancellationToken ct)
     {
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
 
@@ -93,7 +129,10 @@ public sealed class SaveSyncService
     }
 
     /// <summary>Sube las partidas locales aunque la nube tenga algo más nuevo.</summary>
-    public async Task<SyncReport> ForceUploadAsync(long gameId, CancellationToken ct = default)
+    public Task<SyncReport> ForceUploadAsync(long gameId, CancellationToken ct = default) =>
+        GuardedAsync(gameId, ct, () => ForceUploadCoreAsync(gameId, ct));
+
+    private async Task<SyncReport> ForceUploadCoreAsync(long gameId, CancellationToken ct)
     {
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
         if (SaveArchive.ListFiles(savePath).Count == 0)
@@ -102,7 +141,10 @@ public sealed class SaveSyncService
     }
 
     /// <summary>Sustituye las partidas locales por la última copia de la nube.</summary>
-    public async Task<SyncReport> ForceDownloadAsync(long gameId, CancellationToken ct = default)
+    public Task<SyncReport> ForceDownloadAsync(long gameId, CancellationToken ct = default) =>
+        GuardedAsync(gameId, ct, () => ForceDownloadCoreAsync(gameId, ct));
+
+    private async Task<SyncReport> ForceDownloadCoreAsync(long gameId, CancellationToken ct)
     {
         var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
         var remote = await GetLatestAsync(folderId, ct)
@@ -111,7 +153,11 @@ public sealed class SaveSyncService
     }
 
     /// <summary>Olvida el estado de sincronización (al borrar el juego).</summary>
-    public void Forget(long gameId) => _state.Remove(gameId);
+    public void Forget(long gameId)
+    {
+        _state.Remove(gameId);
+        Status?.Remove(gameId);
+    }
 
     private async Task<SyncReport> UploadCoreAsync(Videogame game, string folderId, string savePath, CancellationToken ct)
     {
