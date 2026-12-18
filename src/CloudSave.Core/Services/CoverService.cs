@@ -47,11 +47,9 @@ public sealed class CoverService
         // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
         var safeName = gameName.Replace("\\", "\\\\").Replace("\"", "\\\"");
         var games = await _client.QueryAsync<Game>(IGDBClient.Endpoints.Games,
-            query: $"search \"{safeName}\"; fields id,name,cover.image_id; limit 5;").ConfigureAwait(false);
+            query: $"search \"{safeName}\"; fields id,name,cover.image_id; limit 10;").ConfigureAwait(false);
 
-        var imageId = games?
-            .Select(g => g.Cover?.Value?.ImageId)
-            .FirstOrDefault(id => !string.IsNullOrEmpty(id));
+        var imageId = PickCover(gameName, games?.Select(g => (g.Name, g.Cover?.Value?.ImageId)) ?? []);
         if (imageId == null) return null;
 
         var url = $"https://images.igdb.com/igdb/image/upload/t_cover_big/{imageId}.jpg";
@@ -62,6 +60,30 @@ public sealed class CoverService
         await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
         File.Move(tmp, cacheFile, overwrite: true);
         return cacheFile;
+    }
+
+    /// <summary>
+    /// Elige la portada: la del juego que se llama igual (sin contar mayúsculas, acentos ni
+    /// signos), y si no hay ninguno, la del primer resultado de IGDB. Así «Elden Ring» no
+    /// se queda con la portada de «Elden Ring Nightreign» aunque IGDB la ponga antes.
+    /// </summary>
+    public static string? PickCover(string gameName, IEnumerable<(string? Name, string? ImageId)> results)
+    {
+        var withCover = results.Where(r => !string.IsNullOrEmpty(r.ImageId)).ToList();
+        var wanted = Normalize(gameName);
+        return withCover.FirstOrDefault(r => Normalize(r.Name) == wanted).ImageId
+               ?? withCover.FirstOrDefault().ImageId;
+    }
+
+    private static string Normalize(string? name)
+    {
+        if (string.IsNullOrEmpty(name)) return "";
+        var sb = new StringBuilder();
+        foreach (var c in name.Normalize(NormalizationForm.FormD))
+        {
+            if (char.IsLetterOrDigit(c)) sb.Append(char.ToLowerInvariant(c));
+        }
+        return sb.ToString();
     }
 
     public static void ClearCache()
