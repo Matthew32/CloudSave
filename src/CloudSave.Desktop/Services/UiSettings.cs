@@ -10,6 +10,9 @@ public sealed class UiSettings
     /// <summary>0 = el del sistema, 1 = claro, 2 = oscuro.</summary>
     public int Theme { get; set; }
 
+    /// <summary>Avisar al abrir CloudSave si hay una versión nueva en GitHub.</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
     private static string FilePath => Path.Combine(AppPaths.DataDir, "ui.json");
 
     public static UiSettings Load()

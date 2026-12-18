@@ -23,6 +23,12 @@ public sealed record SignInCheck(DriveAccount Account, DriveAccount? PreviousAcc
 /// Cada operación usa su propio DbContext (corto), así los datos nunca quedan obsoletos
 /// entre ventanas como pasaba con los contextos compartidos de WinForms.
 /// </summary>
+/// <summary>
+/// Juego que está en Google Drive (se añadió en otro PC) pero no en este.
+/// <paramref name="SuggestedSavePath"/> es su carpeta de partidas en otro PC del mismo sistema, si se conoce.
+/// </summary>
+public sealed record DriveGame(string Name, string? SuggestedSavePath, DateTime? LastUploadUtc, string? Machine);
+
 public sealed class GameService
 {
     /// <summary>ParentId que marca la carpeta raíz de CloudSave (hija de "Mi unidad").</summary>
@@ -222,6 +228,7 @@ public sealed class GameService
             };
             db.Videogames.Add(game);
             await db.SaveChangesAsync(ct);
+            await RememberSavePathAsync(driveId, pathSave!, ct);
             return game;
         }
         catch
@@ -249,11 +256,74 @@ public sealed class GameService
             game.Folder.Name = name;
         }
 
+        var pathChanged = game.PathSave != pathSave;
         game.Name = name;
         game.Path = path;
         game.PathSave = pathSave;
         game.Updated = DateTime.Now;
         await db.SaveChangesAsync(ct);
+        if (pathChanged && game.Folder != null)
+            await RememberSavePathAsync(game.Folder.DriveId, pathSave!, ct);
+    }
+
+    /// <summary>
+    /// Guarda en Drive la carpeta de partidas de este sistema (ver SharedSavePaths), para
+    /// proponerla al añadir el juego en otro PC. Si falla no pasa nada: solo no se propondrá.
+    /// </summary>
+    private async Task RememberSavePathAsync(string driveFolderId, string pathSave, CancellationToken ct)
+    {
+        if (SaveSyncService.LooksLikeOtherOs(SaveSyncService.ExpandPath(pathSave))) return;
+        try
+        {
+            var description = await _drive.GetDescriptionAsync(driveFolderId, ct);
+            var updated = SharedSavePaths.Write(description, SharedSavePaths.ToPortable(pathSave));
+            if (updated != description)
+                await _drive.SetDescriptionAsync(driveFolderId, updated, ct);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // No es crítico
+        }
+    }
+
+    /// <summary>
+    /// Juegos que están en la carpeta de CloudSave en Drive (añadidos en otros PCs) pero no en
+    /// este, con la última subida de cada uno. Sin sesión o sin carpeta raíz, lista vacía.
+    /// </summary>
+    public async Task<IReadOnlyList<DriveGame>> GetDriveOnlyGamesAsync(CancellationToken ct = default)
+    {
+        if (!_drive.HasStoredToken) return [];
+        string rootId;
+        HashSet<string> local;
+        await using (var db = _dbFactory())
+        {
+            var root = await FindRootAsync(db);
+            if (root == null || string.IsNullOrEmpty(root.DriveId)) return [];
+            rootId = root.DriveId;
+            local = (await db.Videogames.Select(g => g.Name).ToListAsync(ct))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        var missing = (await _drive.ListFoldersAsync(rootId, ct))
+            .Where(f => !string.IsNullOrWhiteSpace(f.Name) && !local.Contains(f.Name))
+            .ToList();
+
+        var remote = new DriveSaveRemote(_drive);
+        var games = await Task.WhenAll(missing.Select(async folder =>
+        {
+            RemoteBackup? latest = null;
+            try
+            {
+                latest = (await remote.ListAsync(folder.Id, ct)).OrderByDescending(b => b.CreatedUtc).FirstOrDefault();
+            }
+            catch (Exception e) when (e is not OperationCanceledException) { /* sin datos de la última subida */ }
+            return new DriveGame(folder.Name.Trim(), SharedSavePaths.Read(folder.Description),
+                latest?.CreatedUtc is { } t && t != DateTime.MinValue ? t : null,
+                string.IsNullOrEmpty(latest?.Machine) ? null : latest.Machine);
+        }));
+        // Primero los que tienen partidas subidas, los más recientes antes
+        return games.OrderByDescending(g => g.LastUploadUtc ?? DateTime.MinValue)
+            .ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public async Task DeleteGameAsync(long id, bool deleteFromDrive, CancellationToken ct = default)

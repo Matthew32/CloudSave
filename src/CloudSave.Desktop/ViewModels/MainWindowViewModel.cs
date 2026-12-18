@@ -43,6 +43,7 @@ public partial class MainWindowViewModel : ObservableObject
         _status = status;
         _ui = ui;
         _themeIndex = ui.Theme;
+        _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
@@ -142,9 +143,55 @@ public partial class MainWindowViewModel : ObservableObject
             ? $"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})"
             : IsBackgroundEnabled ? "Servicio en segundo plano arrancando…" : "Segundo plano desactivado";
 
-    public string AppVersion => "CloudSave " + (typeof(MainWindowViewModel).Assembly
-        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
-        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "");
+    public string AppVersion => "CloudSave " + UpdateService.CurrentVersion;
+
+    // ---------------------------------------------------------------- Versiones nuevas
+
+    private readonly UpdateService _updates = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdate), nameof(UpdateText))]
+    private AvailableUpdate? _availableUpdate;
+
+    public bool HasUpdate => AvailableUpdate != null;
+    public string UpdateText => AvailableUpdate is { } u
+        ? $"Hay una versión nueva de CloudSave: la {u.Version} (tienes la {UpdateService.CurrentVersion})."
+        : "";
+
+    [ObservableProperty]
+    private bool _checkForUpdates;
+
+    partial void OnCheckForUpdatesChanged(bool value)
+    {
+        _ui.CheckForUpdates = value;
+        _ui.Save();
+        if (value) _ = CheckUpdatesAsync();
+        else AvailableUpdate = null;
+    }
+
+    private async Task CheckUpdatesAsync()
+    {
+        if (!CheckForUpdates) return;
+        var update = await _updates.CheckAsync();
+        if (CheckForUpdates) AvailableUpdate = update;
+    }
+
+    [RelayCommand]
+    private void OpenUpdate()
+    {
+        if (AvailableUpdate?.Url is not { } url) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _dialogs.Notify("Versión nueva", $"No se ha podido abrir el navegador. Descárgala desde:\n{url}", NotificationType.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private void DismissUpdate() => AvailableUpdate = null;
 
     public bool IsGoogleConfigured => _options.Google.IsConfigured;
     public bool ShowSetupBanner => !_options.Google.IsConfigured;
@@ -191,6 +238,8 @@ public partial class MainWindowViewModel : ObservableObject
             await LoadGamesAsync();
         });
         _ = LoadAccountAsync();
+        _ = CheckUpdatesAsync();
+        _ = LoadDriveOnlyGamesAsync();
         try
         {
             await _background.RefreshAsync();
@@ -255,7 +304,53 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private Task RefreshAsync() => RunAsync("Actualizando…", LoadGamesAsync);
+    private async Task RefreshAsync()
+    {
+        await RunAsync("Actualizando…", LoadGamesAsync);
+        _ = LoadDriveOnlyGamesAsync();
+    }
+
+    // ---------------------------------------------------------------- Juegos de otros PCs
+
+    /// <summary>Juegos que están en Google Drive (añadidos en otros PCs) pero no en este.</summary>
+    public ObservableCollection<DriveGameViewModel> DriveOnlyGames { get; } = new();
+    public bool HasDriveOnlyGames => DriveOnlyGames.Count > 0;
+    public string DriveOnlyText => DriveOnlyGames.Count == 1
+        ? "Tienes un juego en Google Drive que no está en este PC. Añádelo para descargar sus partidas:"
+        : $"Tienes {DriveOnlyGames.Count} juegos en Google Drive que no están en este PC. Añádelos para descargar sus partidas:";
+
+    private int _driveOnlyLoad;
+
+    /// <summary>Consulta Drive en segundo plano; sin conexión simplemente no se muestran.</summary>
+    private async Task LoadDriveOnlyGamesAsync()
+    {
+        var load = ++_driveOnlyLoad;
+        IReadOnlyList<DriveGame> list = [];
+        if (IsDriveConnected)
+        {
+            try { list = await _games.GetDriveOnlyGamesAsync(); }
+            catch (Exception) { /* sin conexión o sin permiso: no se muestran */ }
+        }
+        if (load != _driveOnlyLoad) return; // llegó una consulta más nueva
+        DriveOnlyGames.Clear();
+        foreach (var game in list)
+            DriveOnlyGames.Add(new DriveGameViewModel(game, this));
+        OnPropertyChanged(nameof(HasDriveOnlyGames));
+        OnPropertyChanged(nameof(DriveOnlyText));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task AddFromDriveAsync(DriveGameViewModel? item)
+    {
+        if (item == null) return;
+        if (!await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, fromDrive: item.Game)))
+            return;
+        await RefreshAsync();
+        // Se descargan ya sus partidas (si aquí también hay, se pregunta cuáles conservar)
+        var card = Games.FirstOrDefault(g => string.Equals(g.Name, item.Game.Name, StringComparison.OrdinalIgnoreCase));
+        if (card != null)
+            await SyncAsync(card);
+    }
 
     // ---------------------------------------------------------------- Juegos
 
@@ -376,6 +471,7 @@ public partial class MainWindowViewModel : ObservableObject
         _dialogs.Notify("Google Drive", $"Conectado como {check.Account.Email}.", NotificationType.Success);
         if (check.IsOtherAccount)
             await LoadGamesAsync();
+        _ = LoadDriveOnlyGamesAsync();
     }
 
     private bool CanDisconnect() => !IsBusy && IsDriveConnected;
@@ -420,7 +516,11 @@ public partial class MainWindowViewModel : ObservableObject
         ? (a.DisplayName.Length > 0 ? $"{a.DisplayName} · {a.Email}" : a.Email)
         : "";
 
-    partial void OnIsDriveConnectedChanged(bool value) => OnPropertyChanged(nameof(HasAccount));
+    partial void OnIsDriveConnectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasAccount));
+        if (!value) _ = LoadDriveOnlyGamesAsync(); // sin sesión: se vacía la lista
+    }
 
     /// <summary>
     /// Bases de datos de versiones anteriores no saben con qué cuenta se crearon: se

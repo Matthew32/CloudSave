@@ -205,6 +205,21 @@ public sealed class GoogleDriveService
         await service.Files.Update(new DriveFile { Name = newName }, fileId).ExecuteAsync(ct).ConfigureAwait(false);
     }
 
+    /// <summary>Descripción de un archivo o carpeta (null si no tiene).</summary>
+    public async Task<string?> GetDescriptionAsync(string fileId, CancellationToken ct = default)
+    {
+        var service = await GetServiceAsync(ct).ConfigureAwait(false);
+        var request = service.Files.Get(fileId);
+        request.Fields = "description";
+        return (await request.ExecuteAsync(ct).ConfigureAwait(false)).Description;
+    }
+
+    public async Task SetDescriptionAsync(string fileId, string description, CancellationToken ct = default)
+    {
+        var service = await GetServiceAsync(ct).ConfigureAwait(false);
+        await service.Files.Update(new DriveFile { Description = description }, fileId).ExecuteAsync(ct).ConfigureAwait(false);
+    }
+
     public async Task DeleteAsync(string fileId, CancellationToken ct = default)
     {
         var service = await GetServiceAsync(ct).ConfigureAwait(false);
@@ -264,7 +279,7 @@ public sealed class GoogleDriveService
         {
             var request = service.Files.List();
             request.Q = query;
-            request.Fields = "nextPageToken, files(id, name, size, mimeType, modifiedTime, appProperties)";
+            request.Fields = "nextPageToken, files(id, name, size, mimeType, modifiedTime, appProperties, description)";
             request.PageToken = pageToken;
             var page = await request.ExecuteAsync(ct).ConfigureAwait(false);
             result.AddRange(page.Files);

@@ -1,7 +1,7 @@
 <Project>
   <!-- Versión de CloudSave. Al publicar una Release se toma de la etiqueta (v1.2.3 → 1.2.3). -->
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>CloudSave</Product>
     <Copyright>Copyright (c) 2026 MusbelDeveloper. Licencia MIT.</Copyright>
     <!-- Sin el hash del commit en la versión que se muestra -->
