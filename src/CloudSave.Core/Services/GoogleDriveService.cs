@@ -88,7 +88,8 @@ public sealed class GoogleDriveService
             if (_service != null && IsCurrent()) return _service;
             DropService();
 
-            var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
+            // PKCE: el código que vuelve a localhost no sirve sin el secreto generado aquí
+            var flow = new PkceGoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
             {
                 ClientSecrets = new ClientSecrets { ClientId = _options.ClientId, ClientSecret = _options.ClientSecret },
                 Scopes = new[] { DriveService.Scope.DriveFile },

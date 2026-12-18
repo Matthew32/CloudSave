@@ -268,6 +268,10 @@ public sealed class SaveSyncService
         if (LooksLikeOtherOs(savePath))
             throw new CloudSaveException(
                 $"La carpeta de partidas de \"{game.Name}\" es de otro sistema:\n{game.PathSave}\nEdita el juego y elige la carpeta de este equipo.");
+        // También aquí (no solo al guardar el juego): protege bases de datos de versiones
+        // anteriores y el servicio en segundo plano
+        if (SavePathGuard.Check(savePath) is { } problem)
+            throw new CloudSaveException($"\"{game.Name}\": {problem}");
 
         return (game, game.Folder.DriveId, savePath);
     }
@@ -289,7 +293,7 @@ public sealed class SaveSyncService
     }
 
     /// <summary>Una ruta "C:\..." en Linux, o "/home/..." en Windows, no es de este equipo.</summary>
-    private static bool LooksLikeOtherOs(string path) =>
+    public static bool LooksLikeOtherOs(string path) =>
         OperatingSystem.IsWindows()
             ? path.StartsWith('/')
             : path.Length >= 2 && char.IsLetter(path[0]) && path[1] == ':';

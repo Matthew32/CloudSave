@@ -19,12 +19,12 @@ public static class AppPaths
         return path;
     }
 
-    /// <summary>Configuración (appsettings.json) y token de Google.</summary>
-    public static string ConfigDir => Ensure(Path.Combine(
+    /// <summary>Configuración (appsettings.json) y token de Google. Solo para el usuario (700).</summary>
+    public static string ConfigDir => Private.EnsureDirectoryOnly(Path.Combine(
         SystemFolder(Environment.SpecialFolder.ApplicationData), AppName));
 
-    /// <summary>Datos persistentes (base de datos).</summary>
-    public static string DataDir => Ensure(Path.Combine(
+    /// <summary>Datos persistentes (base de datos, copias locales de partidas). Solo para el usuario (700).</summary>
+    public static string DataDir => Private.EnsureDirectoryOnly(Path.Combine(
         SystemFolder(Environment.SpecialFolder.LocalApplicationData), AppName));
 
     /// <summary>Caché descartable (portadas descargadas).</summary>

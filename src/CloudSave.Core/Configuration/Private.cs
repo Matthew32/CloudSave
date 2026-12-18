@@ -33,6 +33,25 @@ public static class Private
         return dir;
     }
 
+    /// <summary>Crea la carpeta si hace falta y la deja solo para el usuario (700), sin tocar su contenido.</summary>
+    public static string EnsureDirectoryOnly(string dir)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+        Directory.CreateDirectory(dir, PrivateDirMode);
+        try
+        {
+            if (File.GetUnixFileMode(dir) != PrivateDirMode)
+                File.SetUnixFileMode(dir, PrivateDirMode);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return dir;
+    }
+
     /// <summary>Deja el archivo solo para el usuario (600).</summary>
     public static void RestrictFile(string file)
     {

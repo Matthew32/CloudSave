@@ -22,7 +22,8 @@ AppPublisherURL=https://github.com/MusbelDeveloper/CloudSave
 AppSupportURL=https://github.com/MusbelDeveloper/CloudSave/issues
 DefaultDirName={localappdata}\Programs\CloudSave
 DisableProgramGroupPage=yes
-DisableDirPage=auto
+; Carpeta fija (por usuario): así nadie instala por error en una carpeta con otros archivos
+DisableDirPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\..\dist
 OutputBaseFilename=CloudSave-{#AppVersion}-Setup
@@ -47,10 +48,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-
-[InstallDelete]
-; Archivos de una versión anterior que ya no existan en esta
-Type: filesandordirs; Name: "{app}\*"
 
 [Icons]
 Name: "{autoprograms}\CloudSave"; Filename: "{app}\CloudSave.exe"

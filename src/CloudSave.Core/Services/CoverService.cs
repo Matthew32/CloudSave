@@ -15,7 +15,8 @@ public sealed record GameSuggestion(string Name, int? Year, string? ImageId);
 /// </summary>
 public sealed class CoverService
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    // Una portada pesa unos cientos de KB: más de 10 MB no es una portada
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 10 * 1024 * 1024 };
     private readonly IgdbOptions _options;
     private IGDBClient? _client;
     private string? _clientKey; // claves con las que se creó _client
@@ -127,8 +128,11 @@ public sealed class CoverService
         return cacheFile;
     }
 
+    // El identificador viene de la respuesta de IGDB: solo letras y números antes de ponerlo en la URL
     private static string ImageUrl(string size, string imageId) =>
-        $"https://images.igdb.com/igdb/image/upload/{size}/{imageId}.jpg";
+        imageId.Length is > 0 and <= 64 && imageId.All(char.IsAsciiLetterOrDigit)
+            ? $"https://images.igdb.com/igdb/image/upload/{size}/{imageId}.jpg"
+            : throw new HttpRequestException("Identificador de imagen no válido.");
 
     // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
     private static string Escape(string text) => text.Replace("\\", "\\\\").Replace("\"", "\\\"");
