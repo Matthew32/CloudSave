@@ -66,6 +66,10 @@ dotnet run --project src/CloudSave.Desktop -- --worker --once # una sincronizaci
 
 Para que la compilación lleve claves, copia `appsettings.example.json` como `appsettings.json` en la
 raíz del repositorio y rellénalo. Ese archivo está en `.gitignore`: **nunca lo subas a git.**
+Al compilar, las claves se cifran y se incluyen dentro del propio programa, en lugar de copiar el
+archivo junto al ejecutable. Así no se ven a simple vista ni las encuentran los buscadores
+automáticos de claves, aunque alguien que investigue el programa podría sacarlas. Si alguien abusa
+de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS`.
 
 ### Estructura
 

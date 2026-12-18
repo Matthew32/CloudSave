@@ -32,11 +32,8 @@ public partial class KeysEditorViewModel : ObservableObject
         HasBundledIgdb = igdb.Source == KeySource.Bundled || (igdb.Source == KeySource.User && BundledHas("Igdb"));
     }
 
-    private static bool BundledHas(string section)
-    {
-        var (google, igdb) = UserKeys.Read(CloudSaveOptions.BundledSettingsFile);
-        return (section == "Google" ? google : igdb) != null;
-    }
+    private static bool BundledHas(string section) =>
+        (section == "Google" ? BundledKeys.Google : BundledKeys.Igdb) != null;
 
     public bool HasBundledGoogle { get; }
     public bool HasBundledIgdb { get; }

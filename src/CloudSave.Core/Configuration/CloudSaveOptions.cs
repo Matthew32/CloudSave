@@ -31,7 +31,7 @@ public enum KeySource
 {
     /// <summary>No hay claves.</summary>
     None,
-    /// <summary>Las que vienen con CloudSave (appsettings.json junto al ejecutable).</summary>
+    /// <summary>Las que vienen con CloudSave (cifradas dentro del programa, ver BundledKeys).</summary>
     Bundled,
     /// <summary>Las del usuario (Ajustes → «Usar mis propias claves»).</summary>
     User,
@@ -57,7 +57,7 @@ public sealed class WorkerOptions
 
 /// <summary>
 /// Configuración de la aplicación. Se lee, por orden de prioridad (el último gana):
-///  1. appsettings.json junto al ejecutable: las claves con las que se distribuye CloudSave
+///  1. Las claves con las que se distribuye CloudSave, cifradas dentro del programa (BundledKeys)
 ///  2. appsettings.json en la carpeta de configuración del usuario (AppPaths.SettingsFile):
 ///     sus propias claves, si las ha puesto en Ajustes (ver UserKeys)
 ///  3. Variables de entorno con prefijo CLOUDSAVE_ (p. ej. CLOUDSAVE_Google__ClientId)
@@ -70,13 +70,12 @@ public sealed class CloudSaveOptions
     public SyncOptions Sync { get; set; } = new();
     public WorkerOptions Worker { get; set; } = new();
 
-    /// <summary>appsettings.json que se distribuye junto al ejecutable (no está en git).</summary>
-    public static string BundledSettingsFile => Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-
     public static CloudSaveOptions Load()
     {
-        var config = new ConfigurationBuilder()
-            .AddJsonFile(BundledSettingsFile, optional: true)
+        var builder = new ConfigurationBuilder();
+        using var bundledJson = BundledKeys.OpenJson();
+        if (bundledJson != null) builder.AddJsonStream(bundledJson);
+        var config = builder
             .AddJsonFile(AppPaths.SettingsFile, optional: true)
             .AddEnvironmentVariables("CLOUDSAVE_")
             .Build();
@@ -88,12 +87,10 @@ public sealed class CloudSaveOptions
         // debe tapar las que vienen con CloudSave
         if (!options.Google.IsConfigured || !options.Igdb.IsConfigured)
         {
-            var bundled = new CloudSaveOptions();
-            new ConfigurationBuilder().AddJsonFile(BundledSettingsFile, optional: true).Build().Bind(bundled);
-            if (!options.Google.IsConfigured && bundled.Google.IsConfigured)
-                (options.Google.ClientId, options.Google.ClientSecret) = (bundled.Google.ClientId, bundled.Google.ClientSecret);
-            if (!options.Igdb.IsConfigured && bundled.Igdb.IsConfigured)
-                (options.Igdb.ClientId, options.Igdb.ClientSecret) = (bundled.Igdb.ClientId, bundled.Igdb.ClientSecret);
+            if (!options.Google.IsConfigured && BundledKeys.Google is { } g)
+                (options.Google.ClientId, options.Google.ClientSecret) = (g.ClientId, g.ClientSecret);
+            if (!options.Igdb.IsConfigured && BundledKeys.Igdb is { } i)
+                (options.Igdb.ClientId, options.Igdb.ClientSecret) = (i.ClientId, i.ClientSecret);
         }
 
         var user = UserKeys.Read();
