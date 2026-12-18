@@ -19,8 +19,26 @@
 
     <StackPanel Spacing="6">
       <TextBlock Text="Nombre del juego" FontWeight="SemiBold" />
-      <TextBox Text="{Binding Name}" Watermark="Ej.: Elden Ring" />
-      <TextBlock Classes="muted" FontSize="12" Text="Se usa para buscar la portada y nombrar la carpeta en Drive." />
+      <AutoCompleteBox Text="{Binding Name}" Watermark="Ej.: Elden Ring"
+                       AsyncPopulator="{Binding SearchGames}" SelectedItem="{Binding SelectedSuggestion}"
+                       FilterMode="None" MinimumPrefixLength="2" MinimumPopulateDelay="0:0:0.35"
+                       MaxDropDownHeight="360" IsTextCompletionEnabled="False">
+        <AutoCompleteBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:GameSuggestionViewModel">
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,2">
+              <Border Width="30" Height="40" CornerRadius="3" ClipToBounds="True"
+                      Background="{DynamicResource PlaceholderBrush}">
+                <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
+              </Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding YearText}" Classes="muted" FontSize="12" />
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </AutoCompleteBox.ItemTemplate>
+      </AutoCompleteBox>
+      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding NameHint}" />
     </StackPanel>
 
     <StackPanel Spacing="6">
