@@ -159,4 +159,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "CloudSave $VERSION" \
+            --notes "[Code signing policy (política de firma)](https://musbeldeveloper.github.io/CloudSave/firma.html)" \
             --generate-notes
