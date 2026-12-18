@@ -134,6 +134,7 @@ Documentos o un prefijo de Wine entero.
   [los permisos de tu cuenta de Google](https://myaccount.google.com/permissions).
 
 Más detalles en la [política de privacidad](https://musbeldeveloper.github.io/CloudSave/privacidad.html).
+Cómo se construyen y firman las versiones: [política de firma](https://musbeldeveloper.github.io/CloudSave/firma.html).
 
 ## Problemas frecuentes
 
