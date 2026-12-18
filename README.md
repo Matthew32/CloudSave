@@ -57,12 +57,12 @@ Para que aparezca en el menú de aplicaciones, puedes usar [Gear Lever](https://
 
 ### En tus otros PCs
 
-Instala CloudSave, conéctalo **a la misma cuenta de Google** y añade el juego **con el mismo nombre**,
-indicando la carpeta de partidas de ese equipo. CloudSave encuentra las partidas que subiste desde el
-otro PC y las descarga.
+Instala CloudSave y conéctalo **a la misma cuenta de Google**. En la biblioteca verás
+«Tienes estos juegos en Google Drive que no están en este PC», con un botón por juego. Pulsa uno,
+comprueba la carpeta de partidas y guarda: CloudSave descarga sus partidas.
 
-La carpeta puede ser distinta en cada equipo. Por ejemplo, el mismo juego puede guardar en
-`C:\Users\Ana\AppData\Roaming\Juego` en Windows y dentro de la carpeta de Proton en Linux.
+Si el otro PC tiene el mismo sistema, CloudSave te propone la carpeta que usa allí. Si no (por ejemplo,
+el mismo juego en Windows y en Linux con Proton), elige la de este equipo: puede ser distinta en cada PC.
 
 ## Cómo sincroniza
 

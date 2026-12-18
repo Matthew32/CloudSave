@@ -164,6 +164,34 @@
             </DockPanel>
           </Border>
 
+          <!-- Juegos que están en Drive (de otros PCs) pero no en este -->
+          <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding HasDriveOnlyGames}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Path Classes="icon" Data="{StaticResource IconCloud}" />
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="760" Text="{Binding DriveOnlyText}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding DriveOnlyGames}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DriveGameViewModel">
+                    <Button Margin="0,0,8,4" ToolTip.Tip="{Binding Detail}"
+                            Command="{Binding Owner.AddFromDriveCommand}" CommandParameter="{Binding}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path Classes="icon small" Data="{StaticResource IconPlus}" />
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+
           <Panel>
             <!-- Biblioteca vacía -->
             <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">

@@ -19,7 +19,7 @@
 
     <StackPanel Spacing="6">
       <TextBlock Text="Nombre del juego" FontWeight="SemiBold" />
-      <AutoCompleteBox Text="{Binding Name}" Watermark="Ej.: Elden Ring"
+      <AutoCompleteBox Text="{Binding Name}" Watermark="Ej.: Elden Ring" IsEnabled="{Binding CanEditName}"
                        AsyncPopulator="{Binding SearchGames}" SelectedItem="{Binding SelectedSuggestion}"
                        FilterMode="None" MinimumPrefixLength="2" MinimumPopulateDelay="0:0:0.35"
                        MaxDropDownHeight="360" IsTextCompletionEnabled="False">
@@ -49,8 +49,7 @@
         </Button>
         <TextBox Text="{Binding PathSave}" Watermark="Ej.: ~/.local/share/Steam/steamapps/compatdata/…" />
       </DockPanel>
-      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                 Text="Puedes usar ~ para tu carpeta personal. Es la carpeta que se sincroniza." />
+      <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding PathSaveHint}" />
     </StackPanel>
 
     <StackPanel Spacing="6">
