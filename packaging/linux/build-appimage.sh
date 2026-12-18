@@ -44,6 +44,7 @@ install -Dm644 "$REPO/packaging/linux/cloudsave.desktop" "$APPDIR/usr/share/appl
 install -Dm644 "$REPO/packaging/linux/cloudsave.png" "$APPDIR/cloudsave.png"
 install -Dm644 "$REPO/packaging/linux/cloudsave.png" "$APPDIR/usr/share/icons/hicolor/256x256/apps/cloudsave.png"
 ln -sf cloudsave.png "$APPDIR/.DirIcon"
+install -Dm644 "$REPO/LICENSE" "$APPDIR/usr/share/licenses/cloudsave/LICENSE"
 
 # Herramientas con versión fija y comprobadas por SHA-256 (no la «continuous», que
 # cambia sin aviso). appimagetool, además, descargaría el runtime de internet: se le da este.
