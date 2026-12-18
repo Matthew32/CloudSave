@@ -55,6 +55,7 @@ internal sealed class Machine
     public required string BackupDir { get; init; }
     public required string DbFile { get; init; }
     public required SaveSyncService Sync { get; init; }
+    public required SyncStatusStore Status { get; init; }
     public long GameId { get; set; }
 
     public CloudSaveDbContext Db() => new(DbFile);
@@ -96,13 +97,20 @@ public sealed class SaveSyncServiceTests : IDisposable
         Directory.CreateDirectory(dir);
         var dbFile = Path.Combine(dir, "CloudSave.db");
         var savePath = Path.Combine(dir, "saves");
+        var status = new SyncStatusStore(Path.Combine(dir, "sync-status.json"), Path.Combine(dir, "worker.heartbeat"));
         var machine = new Machine
         {
+            Status = status,
             SavePath = savePath,
             BackupDir = Path.Combine(dir, "backups"),
             DbFile = dbFile,
             Sync = new SaveSyncService(_remote, new SyncStateStore(Path.Combine(dir, "sync-state.json")), _options,
-                () => new CloudSaveDbContext(dbFile), Path.Combine(dir, "work"), Path.Combine(dir, "backups")),
+                () => new CloudSaveDbContext(dbFile), Path.Combine(dir, "work"), Path.Combine(dir, "backups"))
+            {
+                Status = status,
+                LockFile = Path.Combine(dir, "sync.lock"),
+                LockTimeout = TimeSpan.FromMilliseconds(500),
+            },
         };
 
         using var db = machine.Db();
@@ -230,6 +238,10 @@ public sealed class SaveSyncServiceTests : IDisposable
         Assert.True(seen!.HasHistory);
         Assert.Equal(expected, report.Outcome);
         Assert.Equal(expectedContent, a.Read("slot1.sav"));
+
+        // El estado compartido refleja si el conflicto quedó pendiente
+        var expectedKind = choice == ConflictChoice.Skip ? SyncStatusKind.Conflict : SyncStatusKind.Ok;
+        Assert.Equal(expectedKind, a.Status.Get(a.GameId)!.Kind);
     }
 
     [Fact]
@@ -302,6 +314,7 @@ public sealed class SaveSyncServiceTests : IDisposable
         var m = NewMachine("pc", pathSave: path);
         var e = await Assert.ThrowsAsync<CloudSaveException>(() => m.Sync.SyncAsync(m.GameId, NoConflictExpected));
         Assert.Contains("otro sistema", e.Message);
+        Assert.Equal(SyncStatusKind.Error, m.Status.Get(m.GameId)!.Kind);
     }
 
     [Fact]
@@ -309,5 +322,62 @@ public sealed class SaveSyncServiceTests : IDisposable
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         Assert.Equal(Path.Combine(home, ".local/share/juego"), SaveSyncService.ExpandPath("~/.local/share/juego"));
+    }
+
+    [Fact]
+    public async Task Sync_waits_for_the_other_process_and_gives_up_after_the_timeout()
+    {
+        var m = NewMachine("pc");
+        m.Write("slot1.sav", "x");
+        var lockFile = Path.Combine(_root, "pc", "sync.lock");
+
+        // Otro "proceso" tiene el bloqueo: la sincronización no puede empezar
+        using (await SyncLock.AcquireAsync(lockFile, TimeSpan.FromSeconds(1)))
+            await Assert.ThrowsAsync<SyncBusyException>(() => m.Sync.SyncAsync(m.GameId, NoConflictExpected));
+
+        // Liberado: ya funciona
+        Assert.Equal(SyncOutcome.Uploaded, (await m.Sync.SyncAsync(m.GameId, NoConflictExpected)).Outcome);
+    }
+
+    [Fact]
+    public async Task Sync_state_written_by_another_process_is_seen()
+    {
+        var file = Path.Combine(_root, "shared-state.json");
+        var gui = new SyncStateStore(file);
+        var worker = new SyncStateStore(file);
+        Assert.Null(worker.Get(1));
+
+        gui.Set(1, new GameSyncState { Hash = "aaa" });
+        Assert.Equal("aaa", worker.Get(1)!.Hash);
+
+        await Task.Delay(20); // marca de tiempo distinta
+        gui.Set(1, new GameSyncState { Hash = "bbb" });
+        Assert.Equal("bbb", worker.Get(1)!.Hash);
+    }
+
+    [Fact]
+    public void Worker_heartbeat_tells_if_the_service_is_alive()
+    {
+        var status = new SyncStatusStore(Path.Combine(_root, "s.json"), Path.Combine(_root, "hb"));
+        Assert.False(status.IsWorkerAlive(TimeSpan.FromMinutes(2)));
+        status.TouchHeartbeat();
+        Assert.True(status.IsWorkerAlive(TimeSpan.FromMinutes(2)));
+    }
+}
+
+public sealed class ChangeTrackerTests
+{
+    [Fact]
+    public void Game_is_due_only_after_the_quiet_period_and_only_once()
+    {
+        var t = new ChangeTracker();
+        var start = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var quiet = TimeSpan.FromSeconds(60);
+
+        t.MarkChanged(1, start);
+        t.MarkChanged(1, start.AddSeconds(50)); // sigue escribiendo: se reinicia la espera
+        Assert.Empty(t.TakeDue(start.AddSeconds(100), quiet));
+        Assert.Equal(new long[] { 1 }, t.TakeDue(start.AddSeconds(110), quiet));
+        Assert.Empty(t.TakeDue(start.AddSeconds(200), quiet));
     }
 }

@@ -28,6 +28,14 @@ public sealed class SyncOptions
     public int KeepLocalBackups { get; set; } = 5;
 }
 
+public sealed class WorkerOptions
+{
+    /// <summary>Cada cuántos minutos se revisan todos los juegos (cambios hechos desde otros equipos).</summary>
+    public int IntervalMinutes { get; set; } = 15;
+    /// <summary>Segundos sin cambios en las partidas antes de subirlas (evita subir a mitad de un guardado).</summary>
+    public int QuietSeconds { get; set; } = 60;
+}
+
 /// <summary>
 /// Configuración de la aplicación. Se lee, por orden de prioridad (el último gana):
 ///  1. appsettings.json junto al ejecutable
@@ -40,6 +48,7 @@ public sealed class CloudSaveOptions
     public GoogleOptions Google { get; set; } = new();
     public IgdbOptions Igdb { get; set; } = new();
     public SyncOptions Sync { get; set; } = new();
+    public WorkerOptions Worker { get; set; } = new();
 
     public static CloudSaveOptions Load()
     {

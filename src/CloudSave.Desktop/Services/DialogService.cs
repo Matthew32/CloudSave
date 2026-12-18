@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using CloudSave.Desktop.ViewModels;
@@ -15,10 +16,49 @@ public interface IDialogService
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
     Task<int> ChooseAsync(string title, string message, params string[] options);
     Task<string?> PickFolderAsync(string title, string? startPath = null);
+    /// <summary>Aviso flotante que desaparece solo (no interrumpe como un diálogo).</summary>
+    void Notify(string title, string message, NotificationType type = NotificationType.Information);
 }
 
-public sealed class DialogService(Window owner) : IDialogService
+public sealed class DialogService : IDialogService
 {
+    private readonly Window owner;
+    private WindowNotificationManager? _notifications;
+
+    public DialogService(Window owner)
+    {
+        this.owner = owner;
+        // El gestor de avisos se crea al abrir la ventana: si se crea con el primer aviso,
+        // aún no tiene la plantilla aplicada y ese aviso se pierde.
+        owner.Opened += (_, _) => GetNotificationManager();
+    }
+
+    private WindowNotificationManager GetNotificationManager() =>
+        _notifications ??= new WindowNotificationManager(owner)
+        {
+            Position = NotificationPosition.BottomRight,
+            MaxItems = 3,
+            Margin = new Avalonia.Thickness(0, 0, 8, 8),
+        };
+
+    public void Notify(string title, string message, NotificationType type = NotificationType.Information)
+    {
+        var duration = type == NotificationType.Error ? TimeSpan.FromSeconds(10) : TimeSpan.FromSeconds(4);
+        var notification = new Notification(title, message, type, duration);
+        var manager = GetNotificationManager();
+        if (manager.IsLoaded)
+        {
+            manager.Show(notification);
+            return;
+        }
+        void ShowWhenLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        {
+            manager.Loaded -= ShowWhenLoaded;
+            manager.Show(notification);
+        }
+        manager.Loaded += ShowWhenLoaded;
+    }
+
     public async Task<bool> ShowEditorAsync(GameEditorViewModel editor)
     {
         var window = new GameEditorWindow { DataContext = editor };
@@ -86,11 +126,14 @@ public sealed class DialogService(Window owner) : IDialogService
 
         dialog.Content = new StackPanel
         {
-            Margin = new Avalonia.Thickness(20),
-            Spacing = 16,
+            Margin = new Avalonia.Thickness(24, 20),
+            Spacing = 14,
             Children =
             {
-                new SelectableTextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock { Text = title, FontSize = 18, FontWeight = Avalonia.Media.FontWeight.SemiBold,
+                                TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new SelectableTextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap, LineHeight = 20 },
+                new Border { Height = 4 },
                 buttons,
             },
         };

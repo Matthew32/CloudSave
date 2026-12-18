@@ -1,19 +1,27 @@
 using Avalonia.Media.Imaging;
 using CloudSave.Core.Models;
 using CloudSave.Core.Services;
+using CloudSave.Core.Sync;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace CloudSave.Desktop.ViewModels;
 
-/// <summary>Un juego en la cuadrícula de portadas y en la lista.</summary>
-public partial class GameCardViewModel(Videogame game, MainWindowViewModel? owner = null) : ObservableObject
+public enum CardState { NotUploaded, Synced, Conflict, Error }
+
+/// <summary>Un juego en la biblioteca y en la lista.</summary>
+public partial class GameCardViewModel : ObservableObject
 {
-    public Videogame Game { get; } = game;
+    public GameCardViewModel(Videogame game, MainWindowViewModel? owner = null, GameSyncStatus? status = null)
+    {
+        Game = game;
+        Owner = owner;
+        _status = status;
+    }
+
+    public Videogame Game { get; }
 
     /// <summary>Para que el menú contextual (fuera del árbol visual) llegue a los comandos.</summary>
-    public MainWindowViewModel? Owner { get; } = owner;
-
-    public string SyncText => UploadDate is { } d ? $"Subido {d:g}" : "Sin subir";
+    public MainWindowViewModel? Owner { get; }
 
     public long Id => Game.Id;
     public string Name => Game.Name;
@@ -29,6 +37,64 @@ public partial class GameCardViewModel(Videogame game, MainWindowViewModel? owne
 
     [ObservableProperty]
     private bool _isLoadingCover;
+
+    /// <summary>Se está sincronizando ahora este juego (desde la interfaz).</summary>
+    [ObservableProperty]
+    private bool _isSyncing;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(State), nameof(BadgeText), nameof(StatusLine), nameof(StatusDetail),
+        nameof(IsSynced), nameof(IsConflict), nameof(IsError), nameof(IsNotUploaded))]
+    private GameSyncStatus? _status;
+
+    public CardState State => Status?.Kind switch
+    {
+        SyncStatusKind.Conflict => CardState.Conflict,
+        SyncStatusKind.Error => CardState.Error,
+        SyncStatusKind.Ok => CardState.Synced,
+        _ => UploadDate != null ? CardState.Synced : CardState.NotUploaded,
+    };
+
+    public bool IsSynced => State == CardState.Synced;
+    public bool IsConflict => State == CardState.Conflict;
+    public bool IsError => State == CardState.Error;
+    public bool IsNotUploaded => State == CardState.NotUploaded;
+
+    public string BadgeText => State switch
+    {
+        CardState.Synced => "Sincronizado",
+        CardState.Conflict => "Conflicto",
+        CardState.Error => "Error",
+        _ => "Sin subir",
+    };
+
+    /// <summary>Línea corta bajo el nombre.</summary>
+    public string StatusLine => State switch
+    {
+        CardState.Conflict => "Elige qué versión conservar",
+        CardState.Error => "No se pudo sincronizar",
+        CardState.Synced when LastSync is { } t => "Sincronizado " + Relative(t),
+        CardState.Synced => "Sincronizado",
+        _ => "Aún no se ha subido",
+    };
+
+    /// <summary>Texto del tooltip, con el mensaje completo.</summary>
+    public string StatusDetail
+    {
+        get
+        {
+            var lines = new List<string>();
+            if (Status != null)
+            {
+                var who = Status.Source == "worker" ? "servicio" : "aplicación";
+                lines.Add($"{Status.Message} ({who}, {Status.AtUtc.ToLocalTime():g})");
+            }
+            if (!string.IsNullOrEmpty(PathSave)) lines.Add("Partidas: " + PathSave);
+            return string.Join("\n", lines);
+        }
+    }
+
+    private DateTime? LastSync => Status?.Kind == SyncStatusKind.Ok ? Status.AtUtc.ToLocalTime() : UploadDate;
 
     /// <summary>Iniciales que se muestran si no hay portada.</summary>
     public string Initials => string.Concat(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
@@ -51,5 +117,15 @@ public partial class GameCardViewModel(Videogame game, MainWindowViewModel? owne
         {
             IsLoadingCover = false;
         }
+    }
+
+    public static string Relative(DateTime local)
+    {
+        var diff = DateTime.Now - local;
+        if (diff < TimeSpan.FromMinutes(1)) return "ahora mismo";
+        if (diff < TimeSpan.FromHours(1)) return $"hace {(int)diff.TotalMinutes} min";
+        if (diff < TimeSpan.FromDays(1)) return $"hace {(int)diff.TotalHours} h";
+        if (diff < TimeSpan.FromDays(7)) return $"hace {(int)diff.TotalDays} d";
+        return local.ToString("d");
     }
 }

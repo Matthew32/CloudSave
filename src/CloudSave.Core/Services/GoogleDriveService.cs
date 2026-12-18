@@ -19,11 +19,17 @@ public sealed class GoogleDriveService
     private readonly GoogleOptions _options;
     private readonly FileDataStore _tokenStore;
     private readonly SemaphoreSlim _lock = new(1, 1);
+    private readonly bool _allowInteractiveLogin;
     private DriveService? _service;
 
-    public GoogleDriveService(GoogleOptions options)
+    /// <param name="allowInteractiveLogin">
+    /// false en el servicio: sin sesión guardada no se abre el navegador (no hay nadie
+    /// para aceptar el permiso), sino que se pide iniciar sesión desde la interfaz.
+    /// </param>
+    public GoogleDriveService(GoogleOptions options, bool allowInteractiveLogin = true)
     {
         _options = options;
+        _allowInteractiveLogin = allowInteractiveLogin;
         // Ruta absoluta (fullPath: true): el token queda en ~/.config/CloudSave/google-token
         _tokenStore = new FileDataStore(AppPaths.GoogleTokenDir, fullPath: true);
     }
@@ -45,6 +51,9 @@ public sealed class GoogleDriveService
         if (!IsConfigured)
             throw new InvalidOperationException(
                 $"Faltan Google:ClientId y Google:ClientSecret en {AppPaths.SettingsFile}");
+
+        if (!_allowInteractiveLogin && !HasStoredToken)
+            throw new CloudSaveException("No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».");
 
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try

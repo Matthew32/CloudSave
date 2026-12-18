@@ -1,5 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls.Notifications;
+using Avalonia.Styling;
+using Avalonia.Threading;
 using CloudSave.Core.Configuration;
 using CloudSave.Core.Services;
 using CloudSave.Core.Sync;
@@ -9,35 +13,99 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CloudSave.Desktop.ViewModels;
 
-/// <summary>Ventana principal (antes Form1).</summary>
+/// <summary>Ventana principal.</summary>
 public partial class MainWindowViewModel : ObservableObject
 {
+    private static readonly TimeSpan WorkerAliveWindow = TimeSpan.FromMinutes(1);
+
     private readonly GameService _games;
     private readonly CoverService _covers;
     private readonly IDialogService _dialogs;
     private readonly CloudSaveOptions _options;
     private readonly SaveSyncService _sync;
+    private readonly SyncStatusStore _status;
+    private readonly UiSettings _ui;
+    private readonly List<GameCardViewModel> _all = new();
+    private DispatcherTimer? _statusTimer;
 
     public MainWindowViewModel(GameService games, CoverService covers, IDialogService dialogs,
-        CloudSaveOptions options, SaveSyncService sync)
+        CloudSaveOptions options, SaveSyncService sync, SyncStatusStore status, UiSettings ui)
     {
         _games = games;
-        _sync = sync;
         _covers = covers;
         _dialogs = dialogs;
         _options = options;
+        _sync = sync;
+        _status = status;
+        _ui = ui;
+        _themeIndex = ui.Theme;
+        ApplyTheme(ui.Theme);
     }
 
+    // ---------------------------------------------------------------- Páginas
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLibraryPage), nameof(IsListPage), nameof(IsSettingsPage),
+        nameof(PageTitle), nameof(ShowSearch))]
+    private int _selectedPage;
+
+    public bool IsLibraryPage => SelectedPage == 0;
+    public bool IsListPage => SelectedPage == 1;
+    public bool IsSettingsPage => SelectedPage == 2;
+    public bool ShowSearch => SelectedPage != 2;
+    public string PageTitle => SelectedPage switch { 0 => "Biblioteca", 1 => "Lista", _ => "Ajustes" };
+
+    [RelayCommand]
+    private void GoToSettings() => SelectedPage = 2;
+
+    // ---------------------------------------------------------------- Juegos y búsqueda
+
+    /// <summary>Juegos visibles (filtrados por la búsqueda).</summary>
     public ObservableCollection<GameCardViewModel> Games { get; } = new();
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEmpty))]
+    private string _searchText = "";
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEmpty), nameof(NoResults))]
     private bool _isLoaded;
 
-    public bool IsEmpty => IsLoaded && Games.Count == 0;
+    public bool IsEmpty => IsLoaded && _all.Count == 0;
+    public bool NoResults => IsLoaded && _all.Count > 0 && Games.Count == 0;
+
+    [ObservableProperty]
+    private string _summary = "";
 
     [ObservableProperty]
     private GameCardViewModel? _selectedGame;
+
+    private void ApplyFilter()
+    {
+        var term = SearchText.Trim();
+        var visible = term.Length == 0
+            ? _all
+            : _all.Where(g => g.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToList();
+        Games.Clear();
+        foreach (var g in visible) Games.Add(g);
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(NoResults));
+    }
+
+    private void UpdateSummary()
+    {
+        var parts = new List<string> { _all.Count == 1 ? "1 juego" : $"{_all.Count} juegos" };
+        var conflicts = _all.Count(g => g.IsConflict);
+        var errors = _all.Count(g => g.IsError);
+        var pending = _all.Count(g => g.IsNotUploaded);
+        if (conflicts > 0) parts.Add(conflicts == 1 ? "1 conflicto" : $"{conflicts} conflictos");
+        if (errors > 0) parts.Add(errors == 1 ? "1 con error" : $"{errors} con error");
+        if (pending > 0) parts.Add($"{pending} sin subir");
+        Summary = string.Join(" · ", parts);
+    }
+
+    // ---------------------------------------------------------------- Estado general
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand),
@@ -47,46 +115,103 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand))]
+    [NotifyPropertyChangedFor(nameof(DriveStatusText))]
     private bool _isDriveConnected;
 
-    [ObservableProperty]
-    private string _status = "";
+    public string DriveStatusText => IsDriveConnected ? "Google Drive conectado" : "Google Drive desconectado";
 
-    // Información para la pestaña de ajustes
+    [ObservableProperty]
+    private string _busyText = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WorkerStatusText))]
+    private bool _isWorkerAlive;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(WorkerStatusText))]
+    private DateTime? _workerLastSeen;
+
+    public string WorkerStatusText => IsWorkerAlive
+        ? "Servicio en segundo plano activo"
+        : WorkerLastSeen is { } t
+            ? $"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})"
+            : "Servicio en segundo plano no instalado";
+
+    public bool IsGoogleConfigured => _options.Google.IsConfigured;
+    public bool ShowSetupBanner => !_options.Google.IsConfigured;
+
+    // Ajustes
     public string SettingsFile => AppPaths.SettingsFile;
     public string DatabaseFile => AppPaths.DatabaseFile;
-    public string GoogleStatus => _options.Google.IsConfigured ? "Configurado" : "Sin configurar (faltan ClientId/ClientSecret)";
-    public string IgdbStatus => _options.Igdb.IsConfigured ? "Configurado" : "Sin configurar: no se descargarán portadas";
+    public string BackupsFolder => Path.Combine(AppPaths.DataDir, "backups");
+    public string GoogleStatus => _options.Google.IsConfigured ? "Claves configuradas" : "Faltan ClientId y ClientSecret";
+    public string IgdbStatus => _options.Igdb.IsConfigured ? "Claves configuradas" : "Sin configurar: no se descargarán portadas";
+    public string SyncPolicy =>
+        $"Se guardan las {_options.Sync.KeepVersions} últimas copias de cada juego en Drive y " +
+        $"{_options.Sync.KeepLocalBackups} copias locales antes de cada restauración.";
+    public string WorkerPolicy =>
+        $"Sube las partidas {_options.Worker.QuietSeconds} s después del último cambio y revisa todos los juegos cada {_options.Worker.IntervalMinutes} min.";
+    public string InstallCommand => "./deploy/linux/install-worker.sh";
+    public string LogCommand => "journalctl --user -u cloudsave -f";
+
+    // ---------------------------------------------------------------- Tema
+
+    public string[] ThemeOptions { get; } = { "Según el sistema", "Claro", "Oscuro" };
+
+    [ObservableProperty]
+    private int _themeIndex;
+
+    partial void OnThemeIndexChanged(int value)
+    {
+        ApplyTheme(value);
+        _ui.Theme = value;
+        _ui.Save();
+    }
+
+    private static void ApplyTheme(int index)
+    {
+        if (Application.Current is { } app)
+            app.RequestedThemeVariant = index switch { 1 => ThemeVariant.Light, 2 => ThemeVariant.Dark, _ => ThemeVariant.Default };
+    }
+
+    // ---------------------------------------------------------------- Carga
 
     public async Task InitializeAsync()
     {
         await RunAsync("Cargando…", async () =>
         {
             await _games.InitializeAsync();
-            // Sin llamadas de red al arrancar: solo miramos si hay token y carpeta guardados.
+            // Sin llamadas de red al arrancar: solo se mira si hay sesión y carpeta guardadas
             IsDriveConnected = _games.Drive.HasStoredToken && await _games.HasRootFolderAsync();
             await LoadGamesAsync();
         });
+        RefreshStatuses();
 
-        if (!_options.Google.IsConfigured)
-            await _dialogs.ShowMessageAsync("Bienvenido a CloudSave",
-                $"Falta configurar Google Drive.\n\nCopia appsettings.example.json a:\n{AppPaths.SettingsFile}\ny rellena las claves de Google e IGDB.");
-        else if (Games.Count == 0)
-            await _dialogs.ShowMessageAsync("CloudSave", "Bienvenido a CloudSave");
+        // El servicio puede sincronizar en cualquier momento: se refleja cada pocos segundos
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _statusTimer.Tick += (_, _) => RefreshStatuses();
+        _statusTimer.Start();
     }
 
     private async Task LoadGamesAsync()
     {
         var list = await _games.GetGamesAsync();
-        Games.Clear();
-        foreach (var game in list)
-            Games.Add(new GameCardViewModel(game, this));
-        IsLoaded = true;
-        OnPropertyChanged(nameof(IsEmpty));
-        Status = $"{Games.Count} juego(s)";
+        var statuses = _status.GetAll();
 
-        // Las portadas se cargan en segundo plano sin bloquear la ventana
-        _ = LoadCoversAsync(Games.ToList());
+        // Se conservan las portadas ya cargadas
+        var oldCovers = _all.Where(c => c.Cover != null).ToDictionary(c => c.Name, c => c.Cover);
+        _all.Clear();
+        foreach (var game in list)
+        {
+            var card = new GameCardViewModel(game, this, statuses.GetValueOrDefault(game.Id));
+            if (oldCovers.TryGetValue(game.Name, out var cover)) card.Cover = cover;
+            _all.Add(card);
+        }
+        IsLoaded = true;
+        ApplyFilter();
+        UpdateSummary();
+
+        _ = LoadCoversAsync(_all.Where(c => c.Cover == null).ToList());
     }
 
     private async Task LoadCoversAsync(IReadOnlyList<GameCardViewModel> cards)
@@ -95,13 +220,30 @@ public partial class MainWindowViewModel : ObservableObject
         await Task.WhenAll(cards.Select(async card =>
         {
             await throttle.WaitAsync();
-            try { await card.LoadCoverAsync(_covers); } // LoadCoverAsync nunca lanza
+            try { await card.LoadCoverAsync(_covers); } // nunca lanza
             finally { throttle.Release(); }
         }));
     }
 
+    /// <summary>Relee el estado compartido con el servicio (sin tocar la base de datos ni la red).</summary>
+    private void RefreshStatuses()
+    {
+        var statuses = _status.GetAll();
+        foreach (var card in _all)
+        {
+            var s = statuses.GetValueOrDefault(card.Id);
+            if (s?.AtUtc != card.Status?.AtUtc || s?.Kind != card.Status?.Kind)
+                card.Status = s;
+        }
+        UpdateSummary();
+        WorkerLastSeen = _status.LastHeartbeatUtc;
+        IsWorkerAlive = _status.IsWorkerAlive(WorkerAliveWindow);
+    }
+
     [RelayCommand]
     private Task RefreshAsync() => RunAsync("Actualizando…", LoadGamesAsync);
+
+    // ---------------------------------------------------------------- Juegos
 
     private bool CanEdit() => !IsBusy;
 
@@ -112,6 +254,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             IsDriveConnected = true; // añadir un juego conecta con Drive
             await RefreshAsync();
+            _dialogs.Notify("Juego añadido", "Ya puedes sincronizar sus partidas.", NotificationType.Success);
         }
     }
 
@@ -124,6 +267,8 @@ public partial class MainWindowViewModel : ObservableObject
             await RefreshAsync();
     }
 
+    // ---------------------------------------------------------------- Google Drive
+
     private bool CanConnect() => !IsBusy && !IsDriveConnected;
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
@@ -131,7 +276,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         await _games.ConnectAsync();
         IsDriveConnected = true;
-        Status = "Conectado a Google Drive";
+        _dialogs.Notify("Google Drive", "Conectado correctamente.", NotificationType.Success);
     });
 
     private bool CanDisconnect() => !IsBusy && IsDriveConnected;
@@ -139,65 +284,65 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
     private async Task DisconnectDriveAsync()
     {
-        if (!await _dialogs.ConfirmAsync("Google Drive", "¿Cerrar la sesión de Google Drive en este equipo?"))
+        if (!await _dialogs.ConfirmAsync("Cerrar sesión de Google Drive",
+                "El servicio en segundo plano también dejará de sincronizar hasta que vuelvas a conectar."))
             return;
         await RunAsync("Cerrando sesión…", async () =>
         {
             await _games.DisconnectAsync();
             IsDriveConnected = false;
-            Status = "Sesión de Google Drive cerrada";
+            _dialogs.Notify("Google Drive", "Sesión cerrada.");
         });
     }
 
-    [RelayCommand(CanExecute = nameof(CanEdit))]
-    private async Task ResetAllAsync()
-    {
-        if (!await _dialogs.ConfirmAsync("Última oportunidad", "¿Estás seguro de borrar todos los datos?"))
-            return;
-        var alsoDrive = await _dialogs.ConfirmAsync("¿Seguro?",
-            "¿Quieres borrar también la carpeta de CloudSave en Google Drive (con todas las partidas)?");
-
-        await RunAsync("Borrando datos…", async () =>
-        {
-            await _games.ResetAllAsync(alsoDrive);
-            await LoadGamesAsync();
-            Status = "Datos borrados";
-        });
-    }
-
-    // ---- Sincronización de partidas ----
+    // ---------------------------------------------------------------- Sincronización
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task SyncAllAsync()
     {
-        var reports = new List<string>();
+        var uploaded = 0; var downloaded = 0; var skipped = 0;
+        var errors = new List<string>();
         await RunAsync("Sincronizando…", async () =>
         {
-            foreach (var card in Games.ToList())
+            foreach (var card in _all.ToList())
             {
-                Status = $"Sincronizando {card.Name}…";
+                BusyText = $"Sincronizando {card.Name}…";
+                card.IsSyncing = true;
                 try
                 {
                     var report = await _sync.SyncAsync(card.Id, ResolveConflictAsync);
-                    reports.Add($"• {report.GameName}: {report.Message}");
+                    switch (report.Outcome)
+                    {
+                        case SyncOutcome.Uploaded: uploaded++; break;
+                        case SyncOutcome.Downloaded: downloaded++; break;
+                        case SyncOutcome.Skipped: skipped++; break;
+                    }
                 }
                 catch (Exception e)
                 {
-                    // Un juego con error no detiene los demás
-                    reports.Add($"• {card.Name}: ERROR, {e.Message}");
+                    errors.Add($"• {card.Name}: {e.Message}"); // un juego con error no detiene los demás
+                }
+                finally
+                {
+                    card.IsSyncing = false;
                 }
             }
             IsDriveConnected = true;
             await LoadGamesAsync();
-            Status = "Sincronización terminada";
         });
-        if (reports.Count > 0)
-            await _dialogs.ShowMessageAsync("Sincronización", string.Join("\n", reports));
+
+        var summary = uploaded + downloaded == 0 && skipped == 0 && errors.Count == 0
+            ? "Todo estaba al día."
+            : $"{uploaded} subido(s), {downloaded} descargado(s)" + (skipped > 0 ? $", {skipped} conflicto(s) pendiente(s)" : "");
+        if (errors.Count == 0)
+            _dialogs.Notify("Sincronización terminada", summary, skipped > 0 ? NotificationType.Warning : NotificationType.Success);
+        else
+            await _dialogs.ShowMessageAsync("Sincronización con errores", summary + "\n\n" + string.Join("\n", errors));
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task SyncAsync(GameCardViewModel? card) =>
-        RunSyncAsync(card, $"Sincronizando…", id => _sync.SyncAsync(id, ResolveConflictAsync));
+        RunSyncAsync(card, "Sincronizando…", id => _sync.SyncAsync(id, ResolveConflictAsync));
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task ForceUploadAsync(GameCardViewModel? card) =>
@@ -209,51 +354,48 @@ public partial class MainWindowViewModel : ObservableObject
         card ??= SelectedGame;
         if (card == null) return;
         if (!await _dialogs.ConfirmAsync("Restaurar desde la nube",
-                $"¿Sustituir las partidas de \"{card.Name}\" en este equipo por la última copia de la nube?\n\n" +
+                $"¿Sustituir las partidas de «{card.Name}» en este equipo por la última copia de la nube?\n\n" +
                 "Antes se guarda una copia de las actuales."))
             return;
         await RunSyncAsync(card, "Descargando partidas…", id => _sync.ForceDownloadAsync(id));
-    }
-
-    [RelayCommand]
-    private void OpenSaveFolder(GameCardViewModel? card)
-    {
-        card ??= SelectedGame;
-        if (card?.PathSave is not { } path) return;
-        path = SaveSyncService.ExpandPath(path);
-        if (Directory.Exists(path))
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        else
-            Status = $"La carpeta no existe: {path}";
     }
 
     private async Task RunSyncAsync(GameCardViewModel? card, string message, Func<long, Task<SyncReport>> action)
     {
         card ??= SelectedGame;
         if (card == null) return;
-        await RunAsync($"{card.Name}: {message}", async () =>
+        card.IsSyncing = true;
+        try
         {
-            var report = await action(card.Id);
-            IsDriveConnected = true;
-            await LoadGamesAsync();
-            Status = $"{report.GameName}: {report.Message}";
-        });
+            await RunAsync($"{card.Name}: {message}", async () =>
+            {
+                var report = await action(card.Id);
+                IsDriveConnected = true;
+                await LoadGamesAsync();
+                var type = report.Outcome == SyncOutcome.Skipped ? NotificationType.Warning : NotificationType.Success;
+                _dialogs.Notify(report.GameName, report.Message, type);
+            });
+        }
+        finally
+        {
+            card.IsSyncing = false;
+        }
     }
 
     private async Task<ConflictChoice> ResolveConflictAsync(SyncConflict conflict)
     {
         var remote = conflict.Remote;
-        var when = remote.CreatedUtc == DateTime.MinValue ? "" : $" el {remote.CreatedUtc.ToLocalTime():g}";
+        var when = remote.CreatedUtc == DateTime.MinValue ? "" : $" {GameCardViewModel.Relative(remote.CreatedUtc.ToLocalTime())}";
         var from = string.IsNullOrEmpty(remote.Machine) ? "" : $" desde {remote.Machine}";
         var why = conflict.HasHistory
             ? "Las partidas han cambiado en este equipo y también en la nube."
             : "Es la primera sincronización en este equipo y las partidas no coinciden con las de la nube.";
 
-        var choice = await _dialogs.ChooseAsync($"Conflicto: {conflict.GameName}",
-            $"{why}\n\nNube: subidas{from}{when}.\nEste equipo: {conflict.LocalPath}\n\n" +
-            "¿Qué versión quieres conservar? La otra no se pierde: queda como versión anterior en la nube " +
-            "o como copia local en la carpeta de copias de seguridad.",
-            "Omitir", "Usar la de la nube", "Subir la de este equipo");
+        var choice = await _dialogs.ChooseAsync($"Conflicto en «{conflict.GameName}»",
+            $"{why}\n\nEn la nube: subidas{from}{when}.\nEn este equipo: {conflict.LocalPath}\n\n" +
+            "La versión que no elijas no se pierde: queda como copia anterior en la nube " +
+            "o como copia de seguridad local.",
+            "Ahora no", "Usar la de la nube", "Subir la de este equipo");
 
         return choice switch
         {
@@ -263,29 +405,78 @@ public partial class MainWindowViewModel : ObservableObject
         };
     }
 
+    // ---------------------------------------------------------------- Carpetas y datos
+
     [RelayCommand]
-    private void OpenConfigFolder()
+    private void OpenSaveFolder(GameCardViewModel? card)
     {
-        // En Linux UseShellExecute usa xdg-open; en Windows, el Explorador
-        Process.Start(new ProcessStartInfo(AppPaths.ConfigDir) { UseShellExecute = true });
+        card ??= SelectedGame;
+        if (card?.PathSave is not { } path) return;
+        path = SaveSyncService.ExpandPath(path);
+        if (Directory.Exists(path))
+            OpenFolder(path);
+        else
+            _dialogs.Notify(card.Name, $"La carpeta no existe en este equipo:\n{path}", NotificationType.Warning);
+    }
+
+    [RelayCommand]
+    private void OpenConfigFolder() => OpenFolder(AppPaths.ConfigDir);
+
+    [RelayCommand]
+    private void OpenBackupsFolder()
+    {
+        Directory.CreateDirectory(BackupsFolder);
+        OpenFolder(BackupsFolder);
+    }
+
+    // En Linux UseShellExecute usa xdg-open; en Windows, el Explorador
+    private static void OpenFolder(string path) =>
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ResetAllAsync()
+    {
+        if (!await _dialogs.ConfirmAsync("¿Borrar todos los datos?",
+                "Se borrará la lista de juegos de este equipo. Esta acción no se puede deshacer."))
+            return;
+        var alsoDrive = await _dialogs.ConfirmAsync("¿Borrar también Google Drive?",
+            "¿Quieres borrar también la carpeta de CloudSave en Google Drive, con todas las partidas subidas?");
+
+        await RunAsync("Borrando datos…", async () =>
+        {
+            await _games.ResetAllAsync(alsoDrive);
+            _status.Clear();
+            await LoadGamesAsync();
+            _dialogs.Notify("Datos borrados", alsoDrive ? "También se ha borrado la carpeta de Drive." : "Drive no se ha tocado.");
+        });
     }
 
     private async Task RunAsync(string message, Func<Task> action)
     {
         IsBusy = true;
-        Status = message;
+        BusyText = message;
         try
         {
             await action();
         }
+        catch (SyncBusyException)
+        {
+            _dialogs.Notify("Un momento", "El servicio en segundo plano está sincronizando. Inténtalo en unos segundos.",
+                NotificationType.Warning);
+        }
+        catch (CloudSaveException e)
+        {
+            await _dialogs.ShowMessageAsync("No se ha podido completar", e.Message);
+        }
         catch (Exception e)
         {
-            Status = "Error";
-            await _dialogs.ShowMessageAsync("Error", e is CloudSaveException ? e.Message : e.ToString());
+            await _dialogs.ShowMessageAsync("Error", e.ToString());
         }
         finally
         {
             IsBusy = false;
+            BusyText = "";
+            RefreshStatuses();
         }
     }
 }

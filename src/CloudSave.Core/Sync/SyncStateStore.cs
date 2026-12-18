@@ -22,6 +22,7 @@ public sealed class SyncStateStore
     private readonly string _file;
     private readonly object _lock = new();
     private Dictionary<long, GameSyncState>? _cache;
+    private DateTime _cacheStamp;
 
     public SyncStateStore(string? file = null)
     {
@@ -62,14 +63,18 @@ public sealed class SyncStateStore
 
     private Dictionary<long, GameSyncState> Load()
     {
-        if (_cache != null) return _cache;
+        // La interfaz y el servicio comparten este archivo: si el otro proceso lo ha
+        // cambiado desde la última lectura, se vuelve a leer.
+        var stamp = File.Exists(_file) ? File.GetLastWriteTimeUtc(_file) : DateTime.MinValue;
+        if (_cache != null && stamp == _cacheStamp) return _cache;
+        _cacheStamp = stamp;
         try
         {
             _cache = File.Exists(_file)
                 ? JsonSerializer.Deserialize<Dictionary<long, GameSyncState>>(File.ReadAllText(_file)) ?? new()
                 : new();
         }
-        catch (JsonException)
+        catch (Exception e) when (e is JsonException or IOException)
         {
             _cache = new(); // archivo dañado: se trata como "nunca sincronizado"
         }
@@ -78,8 +83,10 @@ public sealed class SyncStateStore
 
     private void Save()
     {
-        var tmp = _file + ".tmp";
+        Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
+        var tmp = $"{_file}.{Environment.ProcessId}.tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(_cache, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(tmp, _file, overwrite: true);
+        _cacheStamp = File.GetLastWriteTimeUtc(_file);
     }
 }

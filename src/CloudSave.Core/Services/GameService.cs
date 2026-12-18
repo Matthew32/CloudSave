@@ -23,10 +23,12 @@ public sealed class GameService
     private readonly GoogleOptions _options;
     private readonly Func<CloudSaveDbContext> _dbFactory;
     private readonly SyncStateStore? _syncState;
+    private readonly SyncStatusStore? _syncStatus;
 
     public GameService(GoogleDriveService drive, GoogleOptions options,
-        Func<CloudSaveDbContext>? dbFactory = null, SyncStateStore? syncState = null)
+        Func<CloudSaveDbContext>? dbFactory = null, SyncStateStore? syncState = null, SyncStatusStore? syncStatus = null)
     {
+        _syncStatus = syncStatus;
         _drive = drive;
         _options = options;
         _dbFactory = dbFactory ?? (() => new CloudSaveDbContext());
@@ -158,6 +160,7 @@ public sealed class GameService
         if (game.Folder != null) db.DriveFolders.Remove(game.Folder);
         await db.SaveChangesAsync(ct);
         _syncState?.Remove(id);
+        _syncStatus?.Remove(id);
     }
 
     /// <summary>Borra todos los datos locales y, si se pide, la carpeta raíz en Drive.</summary>
@@ -174,6 +177,7 @@ public sealed class GameService
         await db.Videogames.ExecuteDeleteAsync(ct);
         await db.DriveFolders.ExecuteDeleteAsync(ct);
         _syncState?.Clear();
+        _syncStatus?.Clear();
         CoverService.ClearCache();
     }
 
@@ -186,8 +190,9 @@ public sealed class GameService
     private static string Validate(string name, string? path, string? pathSave)
     {
         name = name?.Trim() ?? "";
-        if (name.Length == 0 || string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(pathSave))
-            throw new CloudSaveException("Faltan campos por rellenar.");
+        // La carpeta del juego es opcional; la de partidas es la que se sincroniza
+        if (name.Length == 0 || string.IsNullOrWhiteSpace(pathSave))
+            throw new CloudSaveException("Faltan el nombre o la carpeta de partidas.");
         return name;
     }
 }

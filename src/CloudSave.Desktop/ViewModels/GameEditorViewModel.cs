@@ -22,6 +22,7 @@ public partial class GameEditorViewModel : ObservableObject
         if (existing != null)
         {
             _id = existing.Id;
+            _originalName = existing.Name;
             _name = existing.Name;
             _path = existing.Path ?? "";
             _pathSave = existing.PathSave ?? "";
@@ -29,7 +30,9 @@ public partial class GameEditorViewModel : ObservableObject
     }
 
     public bool IsNew => _id == null;
-    public string Title => IsNew ? "CloudSave [Añadir]" : "CloudSave [Modificar]";
+    public string Title => IsNew ? "Añadir juego · CloudSave" : "Editar juego · CloudSave";
+    public string Heading => IsNew ? "Añadir juego" : $"Editar «{_originalName}»";
+    private readonly string _originalName = "";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
@@ -50,8 +53,8 @@ public partial class GameEditorViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(DeleteCommand))]
     private bool _isBusy;
 
-    private bool CanSave() => !IsBusy &&
-        !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(Path) && !string.IsNullOrWhiteSpace(PathSave);
+    // La carpeta del juego es opcional: lo que se sincroniza es la de partidas
+    private bool CanSave() => !IsBusy && !string.IsNullOrWhiteSpace(Name) && !string.IsNullOrWhiteSpace(PathSave);
 
     [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task SaveAsync()

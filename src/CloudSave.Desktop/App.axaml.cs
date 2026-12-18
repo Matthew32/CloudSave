@@ -21,13 +21,18 @@ public partial class App : Application
             var options = CloudSaveOptions.Load();
             var drive = new GoogleDriveService(options.Google);
             var syncState = new SyncStateStore();
-            var games = new GameService(drive, options.Google, syncState: syncState);
+            var syncStatus = new SyncStatusStore();
+            var games = new GameService(drive, options.Google, syncState: syncState, syncStatus: syncStatus);
             var covers = new CoverService(options.Igdb);
-            var sync = new SaveSyncService(new DriveSaveRemote(drive), syncState, options.Sync);
+            var sync = new SaveSyncService(new DriveSaveRemote(drive), syncState, options.Sync)
+            {
+                Status = syncStatus,
+                Source = "gui",
+            };
 
             var window = new MainWindow();
             var dialogs = new DialogService(window);
-            var vm = new MainWindowViewModel(games, covers, dialogs, options, sync);
+            var vm = new MainWindowViewModel(games, covers, dialogs, options, sync, syncStatus, UiSettings.Load());
             window.DataContext = vm;
             window.Opened += async (_, _) => await vm.InitializeAsync();
 
