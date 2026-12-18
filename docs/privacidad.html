@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidad · CloudSave</title>
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <h1>Política de privacidad</h1>
+      <p>CloudSave · Última actualización: 18 de diciembre de 2026</p>
+    </div>
+  </header>
+
+  <p>CloudSave es una aplicación de escritorio que se ejecuta en tu ordenador. <strong>No tiene servidores
+    propios</strong>: el desarrollador no recibe, guarda ni ve ninguno de tus datos.</p>
+
+  <h2>Qué datos de Google usa</h2>
+  <div class="card">
+    <p>CloudSave pide un único permiso de Google: <code>https://www.googleapis.com/auth/drive.file</code>,
+      que solo da acceso a los archivos y carpetas que <strong>crea la propia aplicación</strong>. No puede ver,
+      leer ni modificar el resto de tu Google Drive.</p>
+    <p>Con ese permiso, CloudSave:</p>
+    <ul>
+      <li>crea una carpeta <code>CloudSave</code> en tu Drive, con una subcarpeta por juego;</li>
+      <li>sube allí copias comprimidas de las carpetas de partidas que tú eliges, y borra las más antiguas
+        (se conservan las últimas, 5 por defecto);</li>
+      <li>descarga esas copias en tus otros ordenadores;</li>
+      <li>lee el correo y el nombre de tu cuenta de Google, solo para mostrarte con qué cuenta estás conectado.</li>
+    </ul>
+    <p>Los datos de Google se usan únicamente para estas funciones, a petición tuya. No se venden, no se usan
+      para publicidad, no se comparten con terceros y no se usan para entrenar modelos de inteligencia artificial.</p>
+    <p>El uso que hace CloudSave de la información recibida de las APIs de Google cumple la
+      <a href="https://developers.google.com/terms/api-services-user-data-policy">Política de datos de usuario de
+      los servicios de API de Google</a>, incluidos los requisitos de uso limitado (<em>Limited Use</em>).</p>
+  </div>
+
+  <h2>Qué se guarda en tu ordenador</h2>
+  <ul>
+    <li>La lista de juegos que añades y las carpetas de sus partidas.</li>
+    <li>El token de sesión de Google, en tu carpeta de configuración, legible solo por tu usuario.</li>
+    <li>Copias de seguridad locales de tus partidas antes de sobrescribirlas al descargar.</li>
+    <li>Portadas de los juegos, descargadas de IGDB.</li>
+  </ul>
+  <p>Todo ello se queda en tu ordenador y puedes borrarlo desde Ajustes → «Borrar todos los datos».</p>
+
+  <h2>Portadas de los juegos (IGDB)</h2>
+  <p>Para mostrar las portadas, CloudSave envía el <strong>nombre de cada juego</strong> que añades a la API de
+    <a href="https://www.igdb.com/">IGDB</a> (de Twitch). No envía ningún otro dato tuyo ni de tu cuenta de Google.</p>
+
+  <h2>Cómo retirar el acceso</h2>
+  <ul>
+    <li>En CloudSave: Ajustes → «Cerrar sesión», que borra el token y revoca el permiso.</li>
+    <li>En cualquier momento desde tu cuenta de Google:
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+    <li>Las copias subidas siguen en tu Drive, en la carpeta <code>CloudSave</code>, hasta que las borres.</li>
+  </ul>
+
+  <h2>Cambios y contacto</h2>
+  <p>Si esta política cambia, se publicará aquí con una nueva fecha. Para cualquier duda, abre una incidencia en
+    <a href="https://github.com/MusbelDeveloper/CloudSave/issues">github.com/MusbelDeveloper/CloudSave</a>.</p>
+
+  <footer><a href="index.html">← Volver a CloudSave</a></footer>
+</main>
+</body>
+</html>
