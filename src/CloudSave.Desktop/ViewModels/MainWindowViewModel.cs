@@ -5,6 +5,7 @@ using Avalonia.Controls.Notifications;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CloudSave.Core.Configuration;
+using CloudSave.Core.SaveLocations;
 using CloudSave.Core.Services;
 using CloudSave.Core.Sync;
 using CloudSave.Desktop.Services;
@@ -20,6 +21,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     private readonly GameService _games;
     private readonly CoverService _covers;
+    // Propone la carpeta de partidas al añadir un juego (manifiesto de Ludusavi, con caché)
+    private readonly SaveLocationService _locations = new();
     private readonly IDialogService _dialogs;
     private readonly CloudSaveOptions _options;
     private readonly SaveSyncService _sync;
@@ -329,7 +332,8 @@ public partial class MainWindowViewModel : ObservableObject
         if (IsDriveConnected)
         {
             try { list = await _games.GetDriveOnlyGamesAsync(); }
-            catch (Exception) { /* sin conexión o sin permiso: no se muestran */ }
+            catch (Exception e) when (GoogleDriveService.IsSessionRejected(e)) { await HandleSessionRejectedAsync(); }
+            catch (Exception) { /* sin conexión: no se muestran */ }
         }
         if (load != _driveOnlyLoad) return; // llegó una consulta más nueva
         DriveOnlyGames.Clear();
@@ -343,7 +347,7 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task AddFromDriveAsync(DriveGameViewModel? item)
     {
         if (item == null) return;
-        if (!await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, fromDrive: item.Game)))
+        if (!await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, fromDrive: item.Game, locations: _locations)))
             return;
         await RefreshAsync();
         // Se descargan ya sus partidas (si aquí también hay, se pregunta cuáles conservar)
@@ -359,7 +363,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task AddAsync()
     {
-        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers)))
+        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, locations: _locations)))
         {
             IsDriveConnected = true; // añadir un juego conecta con Drive
             await RefreshAsync();
@@ -468,6 +472,7 @@ public partial class MainWindowViewModel : ObservableObject
         await _games.CompleteSignInAsync(check.Account, check.IsOtherAccount);
         Account = check.Account;
         IsDriveConnected = true;
+        IsSessionExpired = false;
         _dialogs.Notify("Google Drive", $"Conectado como {check.Account.Email}.", NotificationType.Success);
         if (check.IsOtherAccount)
             await LoadGamesAsync();
@@ -526,6 +531,22 @@ public partial class MainWindowViewModel : ObservableObject
     /// Bases de datos de versiones anteriores no saben con qué cuenta se crearon: se
     /// pregunta a Google en segundo plano, sin molestar si no hay conexión.
     /// </summary>
+    /// <summary>Google rechazó la sesión guardada: hay que volver a conectar.</summary>
+    [ObservableProperty]
+    private bool _isSessionExpired;
+
+    /// <summary>
+    /// La sesión de Google ya no sirve (caducó o se retiró el permiso): se olvida, para que
+    /// «Volver a conectar» abra el navegador, y se avisa con una banda en vez de un error.
+    /// </summary>
+    private async Task HandleSessionRejectedAsync()
+    {
+        try { await _games.Drive.ForgetRejectedSessionAsync(); }
+        catch (IOException) { /* se reintentará al conectar */ }
+        IsDriveConnected = false;
+        IsSessionExpired = true;
+    }
+
     private async Task LoadAccountAsync()
     {
         Account = _games.KnownAccount;
@@ -534,9 +555,13 @@ public partial class MainWindowViewModel : ObservableObject
         {
             Account = await _games.RememberCurrentAccountAsync();
         }
+        catch (Exception e) when (GoogleDriveService.IsSessionRejected(e))
+        {
+            await HandleSessionRejectedAsync();
+        }
         catch
         {
-            // Sin conexión o token caducado: se verá al sincronizar
+            // Sin conexión: se verá al sincronizar
         }
     }
 
@@ -684,7 +709,7 @@ public partial class MainWindowViewModel : ObservableObject
                         case SyncOutcome.Skipped: skipped++; break;
                     }
                 }
-                catch (Exception e)
+                catch (Exception e) when (!GoogleDriveService.IsSessionRejected(e))
                 {
                     errors.Add($"• {card.Name}: {e.Message}"); // un juego con error no detiene los demás
                 }
@@ -746,6 +771,30 @@ public partial class MainWindowViewModel : ObservableObject
         {
             card.IsSyncing = false;
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ShowVersionsAsync(GameCardViewModel? card)
+    {
+        card ??= SelectedGame;
+        if (card == null) return;
+        IReadOnlyList<RemoteBackup>? versions = null;
+        await RunAsync($"{card.Name}: buscando copias en la nube…", async () => versions = await _sync.ListVersionsAsync(card.Id));
+        if (versions == null) return; // error (ya mostrado)
+        if (versions.Count == 0)
+        {
+            await _dialogs.ShowMessageAsync("Versiones anteriores", $"Todavía no hay copias de «{card.Name}» en la nube.");
+            return;
+        }
+
+        var chosen = await _dialogs.ShowVersionsAsync(new VersionsViewModel(card.Name, versions));
+        if (chosen == null) return;
+        if (!await _dialogs.ConfirmAsync("Restaurar versión",
+                $"¿Sustituir las partidas de «{card.Name}» en este PC por la copia de {chosen.WhenText.ToLowerInvariant()}?\n\n" +
+                "Antes se guarda una copia de las actuales." +
+                (chosen.IsLatest ? "" : " La elegida se subirá como la más reciente, para que tus otros PCs también la usen.")))
+            return;
+        await RunSyncAsync(card, "Restaurando la versión…", id => _sync.RestoreVersionAsync(id, chosen.Backup.Id));
     }
 
     private async Task<ConflictChoice> ResolveConflictAsync(SyncConflict conflict)
@@ -829,6 +878,10 @@ public partial class MainWindowViewModel : ObservableObject
         {
             _dialogs.Notify("Un momento", "El servicio en segundo plano está sincronizando. Inténtalo en unos segundos.",
                 NotificationType.Warning);
+        }
+        catch (Exception e) when (GoogleDriveService.IsSessionRejected(e) && IsDriveConnected)
+        {
+            await HandleSessionRejectedAsync();
         }
         catch (CloudSaveException e)
         {

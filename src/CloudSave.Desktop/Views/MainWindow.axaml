@@ -133,6 +133,20 @@
         </DockPanel>
       </Border>
 
+      <!-- La sesión de Google caducó o se retiró el permiso -->
+      <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding IsSessionExpired}"
+              BorderBrush="{StaticResource WarnBrush}">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Classes="accent" Content="Volver a conectar" VerticalAlignment="Center"
+                  Command="{Binding ConnectDriveCommand}" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarnBrush}" />
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="620"
+                       Text="La sesión de Google ha caducado o se ha retirado el permiso desde tu cuenta. Vuelve a conectar para seguir sincronizando." />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+
       <!-- Inicio de sesión de Google en curso -->
       <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8"
               IsVisible="{Binding LoginUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -226,6 +240,7 @@
                           <MenuItem Header="Sincronizar" Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Subir ahora (forzar)" Command="{Binding Owner.ForceUploadCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Restaurar desde la nube…" Command="{Binding Owner.ForceDownloadCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Versiones anteriores…" Command="{Binding Owner.ShowVersionsCommand}" CommandParameter="{Binding}" />
                           <Separator />
                           <MenuItem Header="Abrir carpeta de partidas" Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Editar…" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
@@ -313,6 +328,7 @@
                 <MenuItem Header="Sincronizar" Command="{Binding SyncCommand}" />
                 <MenuItem Header="Subir ahora (forzar)" Command="{Binding ForceUploadCommand}" />
                 <MenuItem Header="Restaurar desde la nube…" Command="{Binding ForceDownloadCommand}" />
+                <MenuItem Header="Versiones anteriores…" Command="{Binding ShowVersionsCommand}" />
                 <Separator />
                 <MenuItem Header="Abrir carpeta de partidas" Command="{Binding OpenSaveFolderCommand}" />
                 <MenuItem Header="Editar…" Command="{Binding EditCommand}" />

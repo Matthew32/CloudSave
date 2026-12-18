@@ -8,7 +8,13 @@ using Microsoft.EntityFrameworkCore;
 namespace CloudSave.Core.Services;
 
 /// <summary>Error con un mensaje pensado para mostrarse al usuario.</summary>
-public sealed class CloudSaveException(string message, Exception? inner = null) : Exception(message, inner);
+public class CloudSaveException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>
+/// No hay sesión de Google que sirva: nunca se inició, caducó o se retiró el permiso desde la
+/// cuenta de Google. Hay que volver a conectar (Ajustes → «Conectar»).
+/// </summary>
+public sealed class SessionExpiredException(string message, Exception? inner = null) : CloudSaveException(message, inner);
 
 /// <param name="Account">Cuenta con la que se acaba de entrar.</param>
 /// <param name="PreviousAccount">Si no es null, los juegos están enlazados a esta otra cuenta.</param>
@@ -171,7 +177,7 @@ public sealed class GameService
     /// </summary>
     public async Task<SignInCheck> SignInAsync(CancellationToken ct = default)
     {
-        var account = await _drive.GetAccountAsync(ct);
+        var account = await _drive.SignInAsync(ct);
         var known = KnownAccount;
         await using var db = _dbFactory();
         var gameCount = await db.Videogames.CountAsync(ct);

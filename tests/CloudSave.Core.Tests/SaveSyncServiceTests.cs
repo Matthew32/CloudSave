@@ -162,6 +162,48 @@ public sealed class SaveSyncServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Restoring_an_old_version_brings_it_back_everywhere()
+    {
+        var a = NewMachine("a");
+        var b = NewMachine("b");
+        a.Write("slot1.sav", "nivel 10");
+        await a.Sync.SyncAsync(a.GameId, NoConflictExpected);
+        a.Write("slot1.sav", "nivel 11 (partida estropeada)");
+        await a.Sync.SyncAsync(a.GameId, NoConflictExpected);
+
+        var versions = await a.Sync.ListVersionsAsync(a.GameId);
+        Assert.Equal(2, versions.Count);
+        Assert.True(versions[0].CreatedUtc > versions[1].CreatedUtc); // la más reciente primero
+
+        await a.Sync.RestoreVersionAsync(a.GameId, versions[1].Id);
+
+        Assert.Equal("nivel 10", a.Read("slot1.sav"));
+        // Se subió como la más reciente: la sincronización ya no la sustituye...
+        Assert.Equal(SyncOutcome.UpToDate, (await a.Sync.SyncAsync(a.GameId, NoConflictExpected)).Outcome);
+        Assert.Equal("nivel 10", a.Read("slot1.sav"));
+        // ...y el otro PC la recibe
+        Assert.Equal(SyncOutcome.Downloaded, (await b.Sync.SyncAsync(b.GameId, NoConflictExpected)).Outcome);
+        Assert.Equal("nivel 10", b.Read("slot1.sav"));
+        // Lo que había antes de restaurar se guardó en una copia local
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(a.BackupDir, a.GameId.ToString()), "*.zip"));
+    }
+
+    [Fact]
+    public async Task Restoring_the_latest_version_just_downloads_it()
+    {
+        var a = NewMachine("a");
+        a.Write("slot1.sav", "nivel 10");
+        await a.Sync.SyncAsync(a.GameId, NoConflictExpected);
+        a.Write("slot1.sav", "cambio local sin subir");
+
+        var latest = (await a.Sync.ListVersionsAsync(a.GameId))[0];
+        await a.Sync.RestoreVersionAsync(a.GameId, latest.Id);
+
+        Assert.Equal("nivel 10", a.Read("slot1.sav"));
+        Assert.Equal(1, _remote.Count(DriveFolder)); // no se subió nada nuevo
+    }
+
+    [Fact]
     public async Task Nothing_to_sync_when_both_sides_are_empty()
     {
         var m = NewMachine("pc");

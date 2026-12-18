@@ -26,6 +26,7 @@ de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS
 | Carpeta | Qué hay |
 |---|---|
 | `src/CloudSave.Core` | Base de datos (EF Core + SQLite), Google Drive, IGDB y la lógica de sincronización |
+| `src/CloudSave.Core/SaveLocations` | Carpeta de partidas propuesta con el [manifiesto de Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) (MIT; datos de PCGamingWiki): se descarga y se guarda un resumen en la caché |
 | `src/CloudSave.Worker` | Servicio en segundo plano (`CloudSave --worker`) |
 | `src/CloudSave.Desktop` | Interfaz (Avalonia) y punto de entrada del programa |
 | `tests/CloudSave.Core.Tests` | Pruebas (xUnit) |
