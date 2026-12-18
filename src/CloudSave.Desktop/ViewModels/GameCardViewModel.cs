@@ -6,9 +6,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace CloudSave.Desktop.ViewModels;
 
 /// <summary>Un juego en la cuadrícula de portadas y en la lista.</summary>
-public partial class GameCardViewModel(Videogame game) : ObservableObject
+public partial class GameCardViewModel(Videogame game, MainWindowViewModel? owner = null) : ObservableObject
 {
     public Videogame Game { get; } = game;
+
+    /// <summary>Para que el menú contextual (fuera del árbol visual) llegue a los comandos.</summary>
+    public MainWindowViewModel? Owner { get; } = owner;
+
+    public string SyncText => UploadDate is { } d ? $"Subido {d:g}" : "Sin subir";
 
     public long Id => Game.Id;
     public string Name => Game.Name;

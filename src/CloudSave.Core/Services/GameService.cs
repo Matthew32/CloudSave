@@ -1,6 +1,7 @@
 using CloudSave.Core.Configuration;
 using CloudSave.Core.Data;
 using CloudSave.Core.Models;
+using CloudSave.Core.Sync;
 using Microsoft.EntityFrameworkCore;
 
 namespace CloudSave.Core.Services;
@@ -21,12 +22,15 @@ public sealed class GameService
     private readonly GoogleDriveService _drive;
     private readonly GoogleOptions _options;
     private readonly Func<CloudSaveDbContext> _dbFactory;
+    private readonly SyncStateStore? _syncState;
 
-    public GameService(GoogleDriveService drive, GoogleOptions options, Func<CloudSaveDbContext>? dbFactory = null)
+    public GameService(GoogleDriveService drive, GoogleOptions options,
+        Func<CloudSaveDbContext>? dbFactory = null, SyncStateStore? syncState = null)
     {
         _drive = drive;
         _options = options;
         _dbFactory = dbFactory ?? (() => new CloudSaveDbContext());
+        _syncState = syncState;
     }
 
     public GoogleDriveService Drive => _drive;
@@ -153,6 +157,7 @@ public sealed class GameService
         db.Videogames.Remove(game);
         if (game.Folder != null) db.DriveFolders.Remove(game.Folder);
         await db.SaveChangesAsync(ct);
+        _syncState?.Remove(id);
     }
 
     /// <summary>Borra todos los datos locales y, si se pide, la carpeta raíz en Drive.</summary>
@@ -168,6 +173,7 @@ public sealed class GameService
 
         await db.Videogames.ExecuteDeleteAsync(ct);
         await db.DriveFolders.ExecuteDeleteAsync(ct);
+        _syncState?.Clear();
         CoverService.ClearCache();
     }
 

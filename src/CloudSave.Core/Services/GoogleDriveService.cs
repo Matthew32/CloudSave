@@ -123,16 +123,24 @@ public sealed class GoogleDriveService
         ListAsync($"mimeType!='{FolderMimeType}' and '{Escape(parentId)}' in parents and trashed=false", ct);
 
     public async Task<string> UploadFileAsync(Stream content, string fileName, string mimeType,
-        string parentId, CancellationToken ct = default)
+        string parentId, IDictionary<string, string>? appProperties = null, CancellationToken ct = default)
     {
         var service = await GetServiceAsync(ct).ConfigureAwait(false);
-        var file = new DriveFile { Name = fileName, Parents = new[] { parentId } };
+        var file = new DriveFile { Name = fileName, Parents = new[] { parentId }, AppProperties = appProperties };
         var request = service.Files.Create(file, content, mimeType);
         request.Fields = "id";
         var progress = await request.UploadAsync(ct).ConfigureAwait(false);
         if (progress.Status != Google.Apis.Upload.UploadStatus.Completed)
             throw progress.Exception ?? new IOException($"No se pudo subir {fileName}");
         return request.ResponseBody.Id;
+    }
+
+    public async Task DownloadAsync(string fileId, Stream destination, CancellationToken ct = default)
+    {
+        var service = await GetServiceAsync(ct).ConfigureAwait(false);
+        var progress = await service.Files.Get(fileId).DownloadAsync(destination, ct).ConfigureAwait(false);
+        if (progress.Status != Google.Apis.Download.DownloadStatus.Completed)
+            throw progress.Exception ?? new IOException($"No se pudo descargar el archivo {fileId}");
     }
 
     private async Task<IReadOnlyList<DriveFile>> ListAsync(string query, CancellationToken ct)
@@ -144,7 +152,7 @@ public sealed class GoogleDriveService
         {
             var request = service.Files.List();
             request.Q = query;
-            request.Fields = "nextPageToken, files(id, name, size, mimeType, modifiedTime)";
+            request.Fields = "nextPageToken, files(id, name, size, mimeType, modifiedTime, appProperties)";
             request.PageToken = pageToken;
             var page = await request.ExecuteAsync(ct).ConfigureAwait(false);
             result.AddRange(page.Files);

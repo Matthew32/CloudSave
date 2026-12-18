@@ -20,6 +20,14 @@ public sealed class IgdbOptions
     public bool IsConfigured => ClientId.Length > 0 && ClientSecret.Length > 0;
 }
 
+public sealed class SyncOptions
+{
+    /// <summary>Copias que se guardan en la nube por juego (las más antiguas se borran).</summary>
+    public int KeepVersions { get; set; } = 5;
+    /// <summary>Copias locales que se hacen antes de sobrescribir partidas al descargar.</summary>
+    public int KeepLocalBackups { get; set; } = 5;
+}
+
 /// <summary>
 /// Configuración de la aplicación. Se lee, por orden de prioridad (el último gana):
 ///  1. appsettings.json junto al ejecutable
@@ -31,6 +39,7 @@ public sealed class CloudSaveOptions
 {
     public GoogleOptions Google { get; set; } = new();
     public IgdbOptions Igdb { get; set; } = new();
+    public SyncOptions Sync { get; set; } = new();
 
     public static CloudSaveOptions Load()
     {

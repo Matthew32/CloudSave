@@ -9,13 +9,23 @@ public static class AppPaths
 {
     private const string AppName = "CloudSave";
 
+    // Create: si la carpeta del sistema aún no existe (p. ej. ~/.local/share en un Linux
+    // recién instalado), GetFolderPath devolvería "" y los datos acabarían en el directorio actual.
+    private static string SystemFolder(Environment.SpecialFolder folder)
+    {
+        var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.Create);
+        if (string.IsNullOrEmpty(path))
+            throw new InvalidOperationException($"No se encuentra la carpeta del sistema {folder}.");
+        return path;
+    }
+
     /// <summary>Configuración (appsettings.json) y token de Google.</summary>
     public static string ConfigDir => Ensure(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName));
+        SystemFolder(Environment.SpecialFolder.ApplicationData), AppName));
 
     /// <summary>Datos persistentes (base de datos).</summary>
     public static string DataDir => Ensure(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName));
+        SystemFolder(Environment.SpecialFolder.LocalApplicationData), AppName));
 
     /// <summary>Caché descartable (portadas descargadas).</summary>
     public static string CacheDir
@@ -25,11 +35,11 @@ public static class AppPaths
             var xdgCache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
             string baseDir;
             if (OperatingSystem.IsWindows())
-                baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "cache");
+                baseDir = Path.Combine(SystemFolder(Environment.SpecialFolder.LocalApplicationData), AppName, "cache");
             else if (!string.IsNullOrEmpty(xdgCache))
                 baseDir = Path.Combine(xdgCache, AppName);
             else
-                baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", AppName);
+                baseDir = Path.Combine(SystemFolder(Environment.SpecialFolder.UserProfile), ".cache", AppName);
             return Ensure(baseDir);
         }
     }

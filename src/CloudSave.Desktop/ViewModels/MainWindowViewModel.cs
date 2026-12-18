@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CloudSave.Core.Configuration;
 using CloudSave.Core.Services;
+using CloudSave.Core.Sync;
 using CloudSave.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -15,10 +16,13 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly CoverService _covers;
     private readonly IDialogService _dialogs;
     private readonly CloudSaveOptions _options;
+    private readonly SaveSyncService _sync;
 
-    public MainWindowViewModel(GameService games, CoverService covers, IDialogService dialogs, CloudSaveOptions options)
+    public MainWindowViewModel(GameService games, CoverService covers, IDialogService dialogs,
+        CloudSaveOptions options, SaveSyncService sync)
     {
         _games = games;
+        _sync = sync;
         _covers = covers;
         _dialogs = dialogs;
         _options = options;
@@ -37,7 +41,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand),
-        nameof(AddCommand), nameof(ResetAllCommand))]
+        nameof(AddCommand), nameof(ResetAllCommand), nameof(SyncAllCommand), nameof(SyncCommand),
+        nameof(ForceUploadCommand), nameof(ForceDownloadCommand))]
     private bool _isBusy;
 
     [ObservableProperty]
@@ -75,7 +80,7 @@ public partial class MainWindowViewModel : ObservableObject
         var list = await _games.GetGamesAsync();
         Games.Clear();
         foreach (var game in list)
-            Games.Add(new GameCardViewModel(game));
+            Games.Add(new GameCardViewModel(game, this));
         IsLoaded = true;
         OnPropertyChanged(nameof(IsEmpty));
         Status = $"{Games.Count} juego(s)";
@@ -158,6 +163,104 @@ public partial class MainWindowViewModel : ObservableObject
             await LoadGamesAsync();
             Status = "Datos borrados";
         });
+    }
+
+    // ---- Sincronización de partidas ----
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task SyncAllAsync()
+    {
+        var reports = new List<string>();
+        await RunAsync("Sincronizando…", async () =>
+        {
+            foreach (var card in Games.ToList())
+            {
+                Status = $"Sincronizando {card.Name}…";
+                try
+                {
+                    var report = await _sync.SyncAsync(card.Id, ResolveConflictAsync);
+                    reports.Add($"• {report.GameName}: {report.Message}");
+                }
+                catch (Exception e)
+                {
+                    // Un juego con error no detiene los demás
+                    reports.Add($"• {card.Name}: ERROR, {e.Message}");
+                }
+            }
+            IsDriveConnected = true;
+            await LoadGamesAsync();
+            Status = "Sincronización terminada";
+        });
+        if (reports.Count > 0)
+            await _dialogs.ShowMessageAsync("Sincronización", string.Join("\n", reports));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private Task SyncAsync(GameCardViewModel? card) =>
+        RunSyncAsync(card, $"Sincronizando…", id => _sync.SyncAsync(id, ResolveConflictAsync));
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private Task ForceUploadAsync(GameCardViewModel? card) =>
+        RunSyncAsync(card, "Subiendo partidas…", id => _sync.ForceUploadAsync(id));
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ForceDownloadAsync(GameCardViewModel? card)
+    {
+        card ??= SelectedGame;
+        if (card == null) return;
+        if (!await _dialogs.ConfirmAsync("Restaurar desde la nube",
+                $"¿Sustituir las partidas de \"{card.Name}\" en este equipo por la última copia de la nube?\n\n" +
+                "Antes se guarda una copia de las actuales."))
+            return;
+        await RunSyncAsync(card, "Descargando partidas…", id => _sync.ForceDownloadAsync(id));
+    }
+
+    [RelayCommand]
+    private void OpenSaveFolder(GameCardViewModel? card)
+    {
+        card ??= SelectedGame;
+        if (card?.PathSave is not { } path) return;
+        path = SaveSyncService.ExpandPath(path);
+        if (Directory.Exists(path))
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        else
+            Status = $"La carpeta no existe: {path}";
+    }
+
+    private async Task RunSyncAsync(GameCardViewModel? card, string message, Func<long, Task<SyncReport>> action)
+    {
+        card ??= SelectedGame;
+        if (card == null) return;
+        await RunAsync($"{card.Name}: {message}", async () =>
+        {
+            var report = await action(card.Id);
+            IsDriveConnected = true;
+            await LoadGamesAsync();
+            Status = $"{report.GameName}: {report.Message}";
+        });
+    }
+
+    private async Task<ConflictChoice> ResolveConflictAsync(SyncConflict conflict)
+    {
+        var remote = conflict.Remote;
+        var when = remote.CreatedUtc == DateTime.MinValue ? "" : $" el {remote.CreatedUtc.ToLocalTime():g}";
+        var from = string.IsNullOrEmpty(remote.Machine) ? "" : $" desde {remote.Machine}";
+        var why = conflict.HasHistory
+            ? "Las partidas han cambiado en este equipo y también en la nube."
+            : "Es la primera sincronización en este equipo y las partidas no coinciden con las de la nube.";
+
+        var choice = await _dialogs.ChooseAsync($"Conflicto: {conflict.GameName}",
+            $"{why}\n\nNube: subidas{from}{when}.\nEste equipo: {conflict.LocalPath}\n\n" +
+            "¿Qué versión quieres conservar? La otra no se pierde: queda como versión anterior en la nube " +
+            "o como copia local en la carpeta de copias de seguridad.",
+            "Omitir", "Usar la de la nube", "Subir la de este equipo");
+
+        return choice switch
+        {
+            1 => ConflictChoice.DownloadRemote,
+            2 => ConflictChoice.UploadLocal,
+            _ => ConflictChoice.Skip,
+        };
     }
 
     [RelayCommand]

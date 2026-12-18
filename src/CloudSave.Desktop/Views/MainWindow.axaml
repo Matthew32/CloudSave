@@ -27,6 +27,13 @@
               <TextBlock Text="Refrescar" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button Classes="toolbar" Command="{Binding SyncAllCommand}"
+                  ToolTip.Tip="Sube o descarga las partidas de todos los juegos según dónde hayan cambiado">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Source="/Assets/APPDriveOn.png" />
+              <TextBlock Text="Sincronizar todo" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
@@ -62,7 +69,7 @@
       <!-- Portadas (antes "Editar") -->
       <TabItem Header="Juegos">
         <Panel>
-          <TextBlock Text="No hay juegos. Pulsa «Añadir» para empezar."
+          <TextBlock Text="No hay juegos. Pulsa «Añadir» para empezar. (Clic derecho en un juego para sincronizarlo.)"
                      IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" />
           <ScrollViewer>
             <ItemsControl ItemsSource="{Binding Games}">
@@ -77,6 +84,16 @@
                           Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).EditCommand}"
                           CommandParameter="{Binding}"
                           ToolTip.Tip="{Binding PathSave}">
+                    <Button.ContextMenu>
+                      <ContextMenu>
+                      <MenuItem Header="Sincronizar" Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}" />
+                      <MenuItem Header="Subir ahora (forzar)" Command="{Binding Owner.ForceUploadCommand}" CommandParameter="{Binding}" />
+                      <MenuItem Header="Restaurar desde la nube…" Command="{Binding Owner.ForceDownloadCommand}" CommandParameter="{Binding}" />
+                      <Separator />
+                      <MenuItem Header="Abrir carpeta de partidas" Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}" />
+                      <MenuItem Header="Editar…" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
+                    </ContextMenu>
+                    </Button.ContextMenu>
                     <StackPanel Width="132" Spacing="6">
                       <Border Width="132" Height="176" CornerRadius="6" ClipToBounds="True"
                               Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
@@ -90,6 +107,7 @@
                         </Panel>
                       </Border>
                       <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" MaxHeight="40" />
+                      <TextBlock Text="{Binding SyncText}" FontSize="11" Opacity="0.6" TextAlignment="Center" />
                     </StackPanel>
                   </Button>
                 </DataTemplate>
@@ -104,6 +122,16 @@
         <DataGrid ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
                   IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserResizeColumns="True"
                   DoubleTapped="OnGridDoubleTapped">
+          <DataGrid.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Sincronizar" Command="{Binding SyncCommand}" />
+              <MenuItem Header="Subir ahora (forzar)" Command="{Binding ForceUploadCommand}" />
+              <MenuItem Header="Restaurar desde la nube…" Command="{Binding ForceDownloadCommand}" />
+              <Separator />
+              <MenuItem Header="Abrir carpeta de partidas" Command="{Binding OpenSaveFolderCommand}" />
+              <MenuItem Header="Editar…" Command="{Binding EditCommand}" />
+            </ContextMenu>
+          </DataGrid.ContextMenu>
           <DataGrid.Columns>
             <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
             <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*" />

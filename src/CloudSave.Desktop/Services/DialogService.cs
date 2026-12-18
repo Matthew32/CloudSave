@@ -12,6 +12,8 @@ public interface IDialogService
     Task<bool> ShowEditorAsync(GameEditorViewModel editor);
     Task<bool> ConfirmAsync(string title, string message);
     Task ShowMessageAsync(string title, string message);
+    /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
+    Task<int> ChooseAsync(string title, string message, params string[] options);
     Task<string?> PickFolderAsync(string title, string? startPath = null);
 }
 
@@ -24,9 +26,10 @@ public sealed class DialogService(Window owner) : IDialogService
         return await window.ShowDialog<bool>(owner);
     }
 
-    public Task<bool> ConfirmAsync(string title, string message) => ShowSimpleAsync(title, message, withCancel: true);
+    public async Task<bool> ConfirmAsync(string title, string message) =>
+        await ChooseAsync(title, message, "No", "Sí") == 1;
 
-    public Task ShowMessageAsync(string title, string message) => ShowSimpleAsync(title, message, withCancel: false);
+    public Task ShowMessageAsync(string title, string message) => ChooseAsync(title, message, "Aceptar");
 
     public async Task<string?> PickFolderAsync(string title, string? startPath = null)
     {
@@ -49,19 +52,16 @@ public sealed class DialogService(Window owner) : IDialogService
     private Window ActiveWindow() =>
         owner.OwnedWindows.LastOrDefault(w => w.IsActive) ?? owner.OwnedWindows.LastOrDefault() ?? owner;
 
-    private async Task<bool> ShowSimpleAsync(string title, string message, bool withCancel)
+    public async Task<int> ChooseAsync(string title, string message, params string[] options)
     {
         var dialog = new Window
         {
             Title = title,
-            Width = 420,
+            Width = 460,
             SizeToContent = SizeToContent.Height,
             CanResize = false,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
-
-        var ok = new Button { Content = withCancel ? "Sí" : "Aceptar", IsDefault = true, MinWidth = 80 };
-        ok.Click += (_, _) => dialog.Close(true);
 
         var buttons = new StackPanel
         {
@@ -69,13 +69,20 @@ public sealed class DialogService(Window owner) : IDialogService
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 8,
         };
-        if (withCancel)
+        for (var i = 0; i < options.Length; i++)
         {
-            var cancel = new Button { Content = "No", IsCancel = true, MinWidth = 80 };
-            cancel.Click += (_, _) => dialog.Close(false);
-            buttons.Children.Add(cancel);
+            var index = i;
+            var button = new Button
+            {
+                Content = options[i],
+                MinWidth = 80,
+                IsDefault = i == options.Length - 1, // la última opción es la principal
+                IsCancel = i == 0 && options.Length > 1, // la primera es "cancelar" (tecla Escape)
+            };
+            if (button.IsDefault) button.Classes.Add("accent");
+            button.Click += (_, _) => dialog.Close(index);
+            buttons.Children.Add(button);
         }
-        buttons.Children.Add(ok);
 
         dialog.Content = new StackPanel
         {
@@ -83,11 +90,12 @@ public sealed class DialogService(Window owner) : IDialogService
             Spacing = 16,
             Children =
             {
-                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new SelectableTextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 buttons,
             },
         };
 
-        return await dialog.ShowDialog<bool>(ActiveWindow());
+        // Cerrar con la X o Escape devuelve -1
+        return await dialog.ShowDialog<int?>(ActiveWindow()) ?? -1;
     }
 }

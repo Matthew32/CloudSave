@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using CloudSave.Core.Configuration;
 using CloudSave.Core.Services;
+using CloudSave.Core.Sync;
 using CloudSave.Desktop.Services;
 using CloudSave.Desktop.ViewModels;
 using CloudSave.Desktop.Views;
@@ -19,12 +20,14 @@ public partial class App : Application
         {
             var options = CloudSaveOptions.Load();
             var drive = new GoogleDriveService(options.Google);
-            var games = new GameService(drive, options.Google);
+            var syncState = new SyncStateStore();
+            var games = new GameService(drive, options.Google, syncState: syncState);
             var covers = new CoverService(options.Igdb);
+            var sync = new SaveSyncService(new DriveSaveRemote(drive), syncState, options.Sync);
 
             var window = new MainWindow();
             var dialogs = new DialogService(window);
-            var vm = new MainWindowViewModel(games, covers, dialogs, options);
+            var vm = new MainWindowViewModel(games, covers, dialogs, options, sync);
             window.DataContext = vm;
             window.Opened += async (_, _) => await vm.InitializeAsync();
 
