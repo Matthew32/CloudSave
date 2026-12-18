@@ -1,101 +1,174 @@
 # CloudSave
 
-**Tus partidas guardadas, en todos tus PCs.** CloudSave guarda copias de las partidas de tus juegos en
-**tu propio Google Drive** y las mantiene iguales en todos tus ordenadores, con **Windows y Linux**.
-Juegas en un equipo, cierras el juego y, al abrirlo en otro, tienes la partida donde la dejaste.
+**Tus partidas guardadas, en todos tus PCs.** CloudSave guarda las partidas de tus juegos en tu propio
+Google Drive y las mantiene iguales en todos tus ordenadores, con Windows o con Linux. Juegas en un
+equipo, cierras el juego y, al abrirlo en otro, sigues donde lo dejaste.
 
-🌐 Web: <https://musbeldeveloper.github.io/CloudSave/> ·
-🔒 [Política de privacidad](https://musbeldeveloper.github.io/CloudSave/privacidad.html)
+![Biblioteca de CloudSave con varios juegos sincronizados](docs/img/principal.png)
 
-## Descargar
+🌐 [Web](https://musbeldeveloper.github.io/CloudSave/) ·
+⬇️ [Descargar](https://github.com/MusbelDeveloper/CloudSave/releases/latest) ·
+🔒 [Privacidad](https://musbeldeveloper.github.io/CloudSave/privacidad.html)
 
-En [Releases](https://github.com/MusbelDeveloper/CloudSave/releases/latest):
+## Qué hace
 
-| Sistema | Archivo | Cómo se usa |
-|---|---|---|
-| Windows 10/11 (64 bits) | `CloudSave-<versión>-Setup.exe` | Instálalo; no pide permisos de administrador. Si Windows muestra SmartScreen: «Más información» → «Ejecutar de todas formas». |
-| Linux (x86-64) | `CloudSave-<versión>-x86_64.AppImage` | Dale permiso de ejecución (`chmod +x CloudSave-*.AppImage`) y ábrelo. |
+- **Copia tus partidas en Google Drive**, en una carpeta `CloudSave` de tu propia cuenta. No hay
+  servidores intermedios: tus partidas van de tu PC a tu Drive.
+- **Las mantiene iguales en todos tus PCs.** Si juegas en el sobremesa y luego en el portátil, el
+  portátil descarga la partida más reciente.
+- **Funciona entre Windows y Linux**, también con juegos de Windows que juegas en Linux con Proton o Wine.
+- **Sirve para cualquier juego**: basta con saber en qué carpeta guarda las partidas. Es útil sobre
+  todo con juegos sin guardado en la nube, de GOG o de otras tiendas, emuladores o juegos con mods.
+- **Guarda copias de seguridad**: las 5 últimas versiones de cada juego en Drive y una copia en tu PC
+  antes de sobrescribir nada.
+- **Puede funcionar solo, en segundo plano**: sube las partidas al cerrar el juego, sin que tengas que
+  abrir CloudSave.
 
-No hace falta instalar .NET: va incluido.
+## Instalar
 
-## Cómo funciona
+Descarga la última versión desde [Releases](https://github.com/MusbelDeveloper/CloudSave/releases/latest).
+No hace falta instalar nada más.
 
-1. **Conecta Google Drive** y elige tu cuenta en el navegador. CloudSave solo puede ver los archivos
-   que crea él mismo, en la carpeta `CloudSave` de tu Drive.
-2. **Añade tus juegos.** Al escribir el nombre, CloudSave te sugiere juegos de IGDB con su portada.
-   Indica la carpeta donde el juego guarda las partidas (puedes usar `~` para tu carpeta personal).
-3. **Sincroniza.** CloudSave sube una copia comprimida de esa carpeta y, en tus otros equipos,
-   descarga la más reciente:
-   - Si solo cambió un lado, se sube o se descarga sin preguntar.
-   - Si hay cambios en los dos lados (conflicto), te pregunta cuál conservar.
-   - Antes de sobrescribir tus partidas al descargar, guarda una copia local.
-   - En Drive se conservan las 5 últimas copias de cada juego.
-4. **En segundo plano (opcional).** En Ajustes → «Sincronizar en segundo plano», CloudSave sigue
-   sincronizando con la ventana cerrada y arranca solo al iniciar sesión. Sube las partidas un minuto
-   después de que dejen de cambiar (al cerrar el juego) y revisa todos los juegos cada 15 minutos.
-   - Linux: servicio de usuario de systemd (`journalctl --user -u cloudsave -f` para ver su actividad).
-   - Windows: se inicia con tu sesión; su registro está en `%LOCALAPPDATA%\CloudSave\worker.log`.
+**Windows 10 u 11 (64 bits):** descarga `CloudSave-…-Setup.exe` y ábrelo. No pide permisos de
+administrador. Si Windows muestra «Windows protegió su PC», pulsa «Más información» →
+«Ejecutar de todas formas»; sale porque el instalador aún no está firmado.
 
-## Dónde guarda sus datos
-
-| | Linux | Windows |
-|---|---|---|
-| Configuración y sesión de Google | `~/.config/CloudSave` | `%APPDATA%\CloudSave` |
-| Lista de juegos y copias locales | `~/.local/share/CloudSave` | `%LOCALAPPDATA%\CloudSave` |
-| Portadas (caché) | `~/.cache/CloudSave` | `%LOCALAPPDATA%\CloudSave\cache` |
-
-El token de Google solo lo puede leer tu usuario. Para retirar el acceso: Ajustes → «Cerrar sesión»,
-o desde <https://myaccount.google.com/permissions>.
-
-## Usar tus propias claves
-
-Las versiones publicadas ya traen las claves de Google y de IGDB (identifican a la aplicación, no a ti).
-Si prefieres usar tu propio proyecto de Google Cloud, en **Ajustes → «Usar mis propias claves…»** hay
-una guía paso a paso. Se guardan solo en tu equipo, en `~/.config/CloudSave/appsettings.json`.
-
-## Compilar desde el código
-
-Necesitas el [SDK de .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0).
+**Linux (x86-64):** descarga `CloudSave-…-x86_64.AppImage`, dale permiso de ejecución y ábrelo:
 
 ```sh
-dotnet build CloudSave.Net8.sln
-dotnet test tests/CloudSave.Core.Tests
-dotnet run --project src/CloudSave.Desktop                    # interfaz
-dotnet run --project src/CloudSave.Desktop -- --worker --once # una sincronización sin interfaz
+chmod +x CloudSave-*.AppImage
+./CloudSave-*.AppImage
 ```
 
-Para que la compilación lleve claves, copia `appsettings.example.json` como `appsettings.json` en la
-raíz del repositorio y rellénalo. Ese archivo está en `.gitignore`: **nunca lo subas a git.**
-Al compilar, las claves se cifran y se incluyen dentro del propio programa, en lugar de copiar el
-archivo junto al ejecutable. Así no se ven a simple vista ni las encuentran los buscadores
-automáticos de claves, aunque alguien que investigue el programa podría sacarlas. Si alguien abusa
-de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS`.
+También puedes hacerlo desde el gestor de archivos (Propiedades → Permitir ejecutar como programa).
+Para que aparezca en el menú de aplicaciones, puedes usar [Gear Lever](https://flathub.org/apps/it.mijorus.gearlever).
 
-### Estructura
+## Primeros pasos
 
-| Carpeta | Qué hay |
+1. **Conecta Google Drive.** Pulsa «Conectar Drive» y elige tu cuenta en el navegador. Si el navegador
+   no se abre, CloudSave muestra un aviso con «Abrir de nuevo» y «Copiar enlace».
+2. **Añade un juego.** Pulsa «Añadir juego» y escribe su nombre: CloudSave te sugiere juegos con su
+   portada. Después elige la **carpeta donde el juego guarda las partidas**
+   (mira [cómo encontrarla](#dónde-guarda-las-partidas-mi-juego)).
+
+   ![Añadir un juego: CloudSave sugiere nombres con su portada](docs/img/anadir-juego.png)
+
+3. **Sincroniza.** Pulsa «Sincronizar todo» o el botón de sincronizar de cada juego.
+
+### En tus otros PCs
+
+Instala CloudSave, conéctalo **a la misma cuenta de Google** y añade el juego **con el mismo nombre**,
+indicando la carpeta de partidas de ese equipo. CloudSave encuentra las partidas que subiste desde el
+otro PC y las descarga.
+
+La carpeta puede ser distinta en cada equipo. Por ejemplo, el mismo juego puede guardar en
+`C:\Users\Ana\AppData\Roaming\Juego` en Windows y dentro de la carpeta de Proton en Linux.
+
+## Cómo sincroniza
+
+Cada vez que sincronizas, CloudSave compara tus partidas con la última copia de Drive:
+
+- **Solo han cambiado en este PC:** las sube.
+- **Solo han cambiado en la nube** (jugaste en otro PC): las descarga.
+- **Han cambiado en los dos sitios:** te pregunta cuáles quieres conservar. Nunca decide por ti.
+
+Si eliges una, la otra no se pierde. Antes de sobrescribir tus partidas, CloudSave guarda una copia
+de las de tu PC. Y en Drive se quedan las 5 últimas versiones de cada juego.
+
+En el menú de cada juego tienes también:
+
+- **«Restaurar desde la nube…»:** sustituye las partidas de este PC por la última copia de Drive.
+- **«Subir ahora (forzar)»:** sube las partidas de este PC aunque en Drive haya algo más reciente.
+
+Para recuperar una versión más antigua, cada copia es un `.zip`. Las de tu PC están en
+Ajustes → «Abrir copias locales». Las de Drive están en la carpeta `CloudSave` → nombre del juego.
+Descomprime la que quieras en la carpeta de partidas, con el juego cerrado.
+
+### En segundo plano
+
+En **Ajustes → «Sincronizar en segundo plano»**, CloudSave sigue funcionando con la ventana cerrada y
+arranca solo al iniciar sesión en tu PC:
+
+- Sube las partidas un minuto después de que dejen de cambiar, normalmente al cerrar el juego.
+- Cada 15 minutos mira si hay partidas nuevas de tus otros PCs.
+- Si hay un conflicto, no hace nada: lo verás marcado en la biblioteca para que decidas tú.
+
+## Dónde guarda las partidas mi juego
+
+Cada juego guarda sus partidas en un sitio distinto. La forma más rápida de saberlo es buscar el juego
+en [PCGamingWiki](https://www.pcgamingwiki.com/) y mirar el apartado **«Save game data location»**.
+
+Los sitios más habituales:
+
+| Sistema | Carpetas habituales |
 |---|---|
-| `src/CloudSave.Core` | Base de datos (EF Core + SQLite), Google Drive, IGDB y la lógica de sincronización |
-| `src/CloudSave.Worker` | Servicio en segundo plano (`CloudSave --worker`) |
-| `src/CloudSave.Desktop` | Interfaz (Avalonia) y punto de entrada del programa |
-| `tests/CloudSave.Core.Tests` | Pruebas (xUnit) |
-| `packaging/` | AppImage (`linux/build-appimage.sh`) e instalador de Windows (`windows/cloudsave.iss`, Inno Setup) |
-| `docs/` | Web y política de privacidad (GitHub Pages) |
+| Windows | `%USERPROFILE%\Saved Games\…`, `%USERPROFILE%\Documents\My Games\…`, `%APPDATA%\…`, `%LOCALAPPDATA%\…`, `%USERPROFILE%\AppData\LocalLow\…` |
+| Linux (juegos nativos) | `~/.local/share/…`, `~/.config/…`, `~/.config/unity3d/…` |
+| Linux (Steam con Proton) | `~/.local/share/Steam/steamapps/compatdata/<AppID>/pfx/drive_c/users/steamuser/…` y, dentro, la misma ruta que en Windows (`AppData/Roaming`, `Documents`, …) |
 
-## Publicar una versión
+- El `<AppID>` de Steam es el número que aparece en la dirección de la tienda del juego.
+- Con Steam instalado como Flatpak, la ruta empieza por `~/.var/app/com.valvesoftware.Steam/.local/share/Steam`.
+- Puedes escribir `~` para tu carpeta personal y variables como `%APPDATA%`.
 
-El flujo [`.github/workflows/release.yml`](.github/workflows/release.yml) construye la AppImage y el
-instalador de Windows:
+**Elige la carpeta de ese juego, no una general.** Al descargar, CloudSave sustituye todo lo que hay en
+esa carpeta por la copia de la nube. Por eso no deja elegir carpetas como la carpeta personal,
+Documentos o un prefijo de Wine entero.
 
-```sh
-git tag v1.0.0
-git push origin v1.0.0
-```
+## Consejos
 
-Al subir la etiqueta, GitHub pasa las pruebas, construye los dos paquetes con la versión de la etiqueta y
-crea la Release. Desde la pestaña Actions también se puede lanzar a mano («Run workflow») para
-construirlos sin publicar nada. Las claves se toman del secreto del repositorio `CLOUDSAVE_APPSETTINGS`
-(el contenido completo de `appsettings.json`).
+- **Cierra el juego antes de sincronizar.** Si sincronizas con el juego abierto, puede guardar a mitad
+  de la copia o sobrescribir la partida que acabas de descargar.
+- **No juegues al mismo juego en dos PCs a la vez.** Tendrías un conflicto y habría que elegir una de
+  las dos partidas.
+- **Si el juego ya tiene guardado en la nube** (Steam Cloud, por ejemplo), no hace falta añadirlo a
+  CloudSave. Si los usas a la vez, los dos pueden intentar restaurar partidas distintas.
 
-Para construir la AppImage en tu equipo: `packaging/linux/build-appimage.sh [versión]` (deja el
-resultado en `dist/`).
+## Privacidad
+
+- CloudSave solo puede ver los archivos que crea él mismo en tu Drive. No ve el resto de tus archivos.
+- Tus partidas solo van a tu cuenta de Google. Nadie más las recibe, tampoco el autor de CloudSave.
+- La sesión de Google se guarda en tu PC y solo la puede leer tu usuario.
+- Para quitarle el acceso: Ajustes → «Cerrar sesión», o desde
+  [los permisos de tu cuenta de Google](https://myaccount.google.com/permissions).
+
+Más detalles en la [política de privacidad](https://musbeldeveloper.github.io/CloudSave/privacidad.html).
+
+## Problemas frecuentes
+
+**No se abre el navegador al conectar Drive.** Usa «Copiar enlace» en el aviso y pégalo en tu navegador.
+
+**«La carpeta de partidas es de otro sistema».** Ese juego se añadió con una ruta de Windows y estás
+en Linux, o al revés. Edita el juego y elige su carpeta en este PC.
+
+**«Es una carpeta general, no la de un juego».** Has elegido una carpeta que contiene mucho más que
+partidas. Elige la subcarpeta concreta del juego.
+
+**No salen portadas ni sugerencias.** Las da [IGDB](https://www.igdb.com/). Si IGDB no responde, puedes
+escribir el nombre a mano y la sincronización funciona igual.
+
+**La AppImage no se abre en Linux.** Prueba a abrirla desde una terminal para ver el error. Si dice que
+falta FUSE, ábrela con `./CloudSave-*.AppImage --appimage-extract-and-run`.
+
+**Ver qué hace el servicio en segundo plano.** En Linux:
+`journalctl --user -u cloudsave -f`. En Windows: `%LOCALAPPDATA%\CloudSave\worker.log`.
+
+¿Otro problema? [Abre una incidencia](https://github.com/MusbelDeveloper/CloudSave/issues).
+
+## Desinstalar
+
+1. En Ajustes, desactiva «Sincronizar en segundo plano».
+2. **Windows:** Configuración → Aplicaciones → CloudSave → Desinstalar.
+   **Linux:** borra el archivo `.AppImage`.
+3. Si quieres borrar también tus datos de este PC:
+
+   | | Linux | Windows |
+   |---|---|---|
+   | Configuración y sesión | `~/.config/CloudSave` | `%APPDATA%\CloudSave` |
+   | Lista de juegos y copias locales | `~/.local/share/CloudSave` | `%LOCALAPPDATA%\CloudSave` |
+   | Portadas | `~/.cache/CloudSave` | `%LOCALAPPDATA%\CloudSave\cache` |
+
+Tus partidas en Google Drive siguen en la carpeta `CloudSave` hasta que la borres.
+
+## Para desarrolladores
+
+Cómo compilar, la estructura del código y cómo publicar una versión: [DESARROLLO.md](DESARROLLO.md).

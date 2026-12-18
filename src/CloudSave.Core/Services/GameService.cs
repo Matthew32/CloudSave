@@ -202,9 +202,13 @@ public sealed class GameService
 
         var root = await ConnectAsync(ct);
 
-        // Se crea primero la carpeta en Drive; si falla el guardado local se borra,
-        // para no dejar carpetas huérfanas como hacía la versión anterior.
-        var driveId = await _drive.CreateFolderAsync(name, root.DriveId, ct);
+        // Si el juego ya se añadió en otro equipo, su carpeta ya está en Drive: se usa esa,
+        // así los dos equipos sincronizan con la misma. Si no, se crea primero la carpeta en
+        // Drive y, si luego falla el guardado local, se borra para no dejarla huérfana.
+        var existing = (await _drive.ListFoldersAsync(root.DriveId, ct))
+            .FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+        var created = existing == null;
+        var driveId = existing?.Id ?? await _drive.CreateFolderAsync(name, root.DriveId, ct);
         try
         {
             var folder = new DriveFolder { Name = name, DriveId = driveId, ParentId = root.Id };
@@ -222,7 +226,8 @@ public sealed class GameService
         }
         catch
         {
-            try { await _drive.DeleteAsync(driveId, CancellationToken.None); } catch { /* lo mejor posible */ }
+            if (created)
+                try { await _drive.DeleteAsync(driveId, CancellationToken.None); } catch { /* lo mejor posible */ }
             throw;
         }
     }
