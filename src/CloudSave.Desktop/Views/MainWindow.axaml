@@ -210,7 +210,8 @@
             <TextBlock IsVisible="{Binding NoResults}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
                        Text="Ningún juego coincide con la búsqueda." />
 
-            <ScrollViewer Padding="20,0,20,20">
+            <!-- Oculto con la biblioteca vacía: si no, tapa el botón «Añadir el primer juego» y se queda con sus clics -->
+            <ScrollViewer Padding="20,0,20,20" IsVisible="{Binding !IsEmpty}">
               <ItemsControl ItemsSource="{Binding Games}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
