@@ -152,6 +152,38 @@ public sealed class SaveSyncService
         return await DownloadCoreAsync(game, savePath, remote, ct);
     }
 
+    /// <summary>Copias de un juego guardadas en la nube, de la más reciente a la más antigua.</summary>
+    public async Task<IReadOnlyList<RemoteBackup>> ListVersionsAsync(long gameId, CancellationToken ct = default)
+    {
+        var (_, folderId, _) = await LoadGameAsync(gameId, ct);
+        return (await _remote.ListAsync(folderId, ct)).OrderByDescending(b => b.CreatedUtc).ToList();
+    }
+
+    /// <summary>
+    /// Vuelve a una copia de la nube. Si no es la más reciente, después de ponerla en este PC
+    /// se sube como la más reciente: así la sincronización no la vuelve a sustituir y los
+    /// otros PCs también la usan. Antes se guarda una copia local de las partidas actuales.
+    /// </summary>
+    public Task<SyncReport> RestoreVersionAsync(long gameId, string backupId, CancellationToken ct = default) =>
+        GuardedAsync(gameId, ct, () => RestoreVersionCoreAsync(gameId, backupId, ct));
+
+    private async Task<SyncReport> RestoreVersionCoreAsync(long gameId, string backupId, CancellationToken ct)
+    {
+        var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
+        var all = await _remote.ListAsync(folderId, ct);
+        var chosen = all.FirstOrDefault(b => b.Id == backupId)
+                     ?? throw new CloudSaveException("Esa copia ya no está en la nube (puede que se haya borrado por antigua).");
+        var latest = all.OrderByDescending(b => b.CreatedUtc).First();
+
+        var downloaded = await DownloadCoreAsync(game, savePath, chosen, ct);
+        if (chosen.Id == latest.Id) return downloaded;
+
+        await UploadCoreAsync(game, folderId, savePath, ct);
+        var when = chosen.CreatedUtc.ToLocalTime().ToString("g");
+        return Report(game, SyncOutcome.Downloaded,
+            $"Restaurada la copia del {when} y subida como la más reciente, para que tus otros PCs también la usen.");
+    }
+
     /// <summary>Olvida el estado de sincronización (al borrar el juego).</summary>
     public void Forget(long gameId)
     {

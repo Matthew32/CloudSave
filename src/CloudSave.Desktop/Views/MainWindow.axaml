@@ -240,6 +240,7 @@
                           <MenuItem Header="Sincronizar" Command="{Binding Owner.SyncCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Subir ahora (forzar)" Command="{Binding Owner.ForceUploadCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Restaurar desde la nube…" Command="{Binding Owner.ForceDownloadCommand}" CommandParameter="{Binding}" />
+                          <MenuItem Header="Versiones anteriores…" Command="{Binding Owner.ShowVersionsCommand}" CommandParameter="{Binding}" />
                           <Separator />
                           <MenuItem Header="Abrir carpeta de partidas" Command="{Binding Owner.OpenSaveFolderCommand}" CommandParameter="{Binding}" />
                           <MenuItem Header="Editar…" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
@@ -327,6 +328,7 @@
                 <MenuItem Header="Sincronizar" Command="{Binding SyncCommand}" />
                 <MenuItem Header="Subir ahora (forzar)" Command="{Binding ForceUploadCommand}" />
                 <MenuItem Header="Restaurar desde la nube…" Command="{Binding ForceDownloadCommand}" />
+                <MenuItem Header="Versiones anteriores…" Command="{Binding ShowVersionsCommand}" />
                 <Separator />
                 <MenuItem Header="Abrir carpeta de partidas" Command="{Binding OpenSaveFolderCommand}" />
                 <MenuItem Header="Editar…" Command="{Binding EditCommand}" />

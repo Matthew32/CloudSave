@@ -75,14 +75,16 @@ Cada vez que sincronizas, CloudSave compara tus partidas con la última copia de
 Si eliges una, la otra no se pierde. Antes de sobrescribir tus partidas, CloudSave guarda una copia
 de las de tu PC. Y en Drive se quedan las 5 últimas versiones de cada juego.
 
-En el menú de cada juego tienes también:
+En el menú de cada juego (clic derecho) tienes también:
 
+- **«Versiones anteriores…»:** las copias guardadas en Drive, con su fecha y el PC que las subió. Al
+  restaurar una, pasa a ser la más reciente, así que tus otros PCs también la reciben.
 - **«Restaurar desde la nube…»:** sustituye las partidas de este PC por la última copia de Drive.
 - **«Subir ahora (forzar)»:** sube las partidas de este PC aunque en Drive haya algo más reciente.
 
-Para recuperar una versión más antigua, cada copia es un `.zip`. Las de tu PC están en
-Ajustes → «Abrir copias locales». Las de Drive están en la carpeta `CloudSave` → nombre del juego.
-Descomprime la que quieras en la carpeta de partidas, con el juego cerrado.
+Las copias que CloudSave guarda en tu PC antes de sobrescribir nada están en Ajustes →
+«Abrir copias locales». Son archivos `.zip`: para recuperar una, descomprímela en la carpeta de
+partidas con el juego cerrado.
 
 ### En segundo plano
 

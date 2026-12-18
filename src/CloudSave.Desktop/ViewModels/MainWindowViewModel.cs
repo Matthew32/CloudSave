@@ -770,6 +770,30 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ShowVersionsAsync(GameCardViewModel? card)
+    {
+        card ??= SelectedGame;
+        if (card == null) return;
+        IReadOnlyList<RemoteBackup>? versions = null;
+        await RunAsync($"{card.Name}: buscando copias en la nube…", async () => versions = await _sync.ListVersionsAsync(card.Id));
+        if (versions == null) return; // error (ya mostrado)
+        if (versions.Count == 0)
+        {
+            await _dialogs.ShowMessageAsync("Versiones anteriores", $"Todavía no hay copias de «{card.Name}» en la nube.");
+            return;
+        }
+
+        var chosen = await _dialogs.ShowVersionsAsync(new VersionsViewModel(card.Name, versions));
+        if (chosen == null) return;
+        if (!await _dialogs.ConfirmAsync("Restaurar versión",
+                $"¿Sustituir las partidas de «{card.Name}» en este PC por la copia de {chosen.WhenText.ToLowerInvariant()}?\n\n" +
+                "Antes se guarda una copia de las actuales." +
+                (chosen.IsLatest ? "" : " La elegida se subirá como la más reciente, para que tus otros PCs también la usen.")))
+            return;
+        await RunSyncAsync(card, "Restaurando la versión…", id => _sync.RestoreVersionAsync(id, chosen.Backup.Id));
+    }
+
     private async Task<ConflictChoice> ResolveConflictAsync(SyncConflict conflict)
     {
         var remote = conflict.Remote;
