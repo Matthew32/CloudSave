@@ -1,0 +1,71 @@
+using System.Security.Cryptography;
+using System.Text;
+using CloudSave.Core.Configuration;
+using IGDB;
+using IGDB.Models;
+
+namespace CloudSave.Core.Services;
+
+/// <summary>
+/// Busca la portada de un juego en IGDB y la guarda en caché en disco
+/// (~/.cache/CloudSave/covers) para no repetir la búsqueda en cada arranque.
+/// </summary>
+public sealed class CoverService
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private readonly IgdbOptions _options;
+    private IGDBClient? _client;
+
+    public CoverService(IgdbOptions options)
+    {
+        _options = options;
+    }
+
+    public bool IsConfigured => _options.IsConfigured;
+
+    /// <summary>
+    /// Devuelve la ruta local de la portada, o null si no se encuentra el juego,
+    /// no tiene portada o IGDB no está configurado. Nunca lanza por "no encontrado".
+    /// </summary>
+    public async Task<string?> GetCoverPathAsync(string gameName, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(gameName)) return null;
+
+        var cacheFile = Path.Combine(AppPaths.CoverCacheDir, CacheKey(gameName) + ".jpg");
+        if (File.Exists(cacheFile)) return cacheFile;
+        if (!IsConfigured) return null;
+
+        _client ??= new IGDBClient(_options.ClientId, _options.ClientSecret);
+
+        // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
+        var safeName = gameName.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        var games = await _client.QueryAsync<Game>(IGDBClient.Endpoints.Games,
+            query: $"search \"{safeName}\"; fields id,name,cover.image_id; limit 5;").ConfigureAwait(false);
+
+        var imageId = games?
+            .Select(g => g.Cover?.Value?.ImageId)
+            .FirstOrDefault(id => !string.IsNullOrEmpty(id));
+        if (imageId == null) return null;
+
+        var url = $"https://images.igdb.com/igdb/image/upload/t_cover_big/{imageId}.jpg";
+        var bytes = await Http.GetByteArrayAsync(url, ct).ConfigureAwait(false);
+
+        // Escritura atómica: primero a un temporal y luego se mueve
+        var tmp = cacheFile + ".tmp";
+        await File.WriteAllBytesAsync(tmp, bytes, ct).ConfigureAwait(false);
+        File.Move(tmp, cacheFile, overwrite: true);
+        return cacheFile;
+    }
+
+    public static void ClearCache()
+    {
+        foreach (var file in Directory.EnumerateFiles(AppPaths.CoverCacheDir))
+            File.Delete(file);
+    }
+
+    private static string CacheKey(string gameName)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(gameName.Trim().ToLowerInvariant()));
+        return Convert.ToHexString(hash, 0, 12).ToLowerInvariant();
+    }
+}

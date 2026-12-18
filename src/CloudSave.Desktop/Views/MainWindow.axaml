@@ -1,0 +1,149 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CloudSave.Desktop.ViewModels"
+        x:Class="CloudSave.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="CloudSave"
+        Icon="/Assets/cloudSave.ico"
+        Width="900" Height="620" MinWidth="560" MinHeight="400"
+        WindowStartupLocation="CenterScreen">
+
+  <DockPanel>
+
+    <!-- Barra de herramientas -->
+    <Border DockPanel.Dock="Top" Padding="8" BorderThickness="0,0,0,1"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="toolbar" Command="{Binding AddCommand}" ToolTip.Tip="Añadir juego">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Source="/Assets/APPAdd.png" />
+              <TextBlock Text="Añadir" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="toolbar" Command="{Binding RefreshCommand}" ToolTip.Tip="Recargar la lista">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Source="/Assets/refreshSmall1.png" />
+              <TextBlock Text="Refrescar" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+          <Button Classes="toolbar" Command="{Binding ConnectDriveCommand}"
+                  IsVisible="{Binding !IsDriveConnected}" ToolTip.Tip="Conectar con Google Drive">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Source="/Assets/APPDriveOff.png" />
+              <TextBlock Text="Conectar Drive" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes="toolbar" Command="{Binding DisconnectDriveCommand}"
+                  IsVisible="{Binding IsDriveConnected}" ToolTip.Tip="Cerrar sesión de Google Drive">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Image Source="/Assets/APPDriveOn.png" />
+              <TextBlock Text="Drive conectado" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Barra de estado -->
+    <Border DockPanel.Dock="Bottom" Padding="8,4" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+      <DockPanel>
+        <ProgressBar DockPanel.Dock="Right" Width="120" IsIndeterminate="True" IsVisible="{Binding IsBusy}" />
+        <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <TabControl Margin="4">
+
+      <!-- Portadas (antes "Editar") -->
+      <TabItem Header="Juegos">
+        <Panel>
+          <TextBlock Text="No hay juegos. Pulsa «Añadir» para empezar."
+                     IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.7" />
+          <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Games}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:GameCardViewModel">
+                  <Button Classes="card"
+                          Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).EditCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding PathSave}">
+                    <StackPanel Width="132" Spacing="6">
+                      <Border Width="132" Height="176" CornerRadius="6" ClipToBounds="True"
+                              Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+                        <Panel>
+                          <TextBlock Text="{Binding Initials}" FontSize="36" FontWeight="Bold" Opacity="0.5"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     IsVisible="{Binding Cover, Converter={x:Static ObjectConverters.IsNull}}" />
+                          <ProgressBar IsIndeterminate="True" VerticalAlignment="Bottom"
+                                       IsVisible="{Binding IsLoadingCover}" />
+                          <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                        </Panel>
+                      </Border>
+                      <TextBlock Text="{Binding Name}" TextWrapping="Wrap" TextAlignment="Center" MaxHeight="40" />
+                    </StackPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Panel>
+      </TabItem>
+
+      <!-- Tabla (antes "Listar") -->
+      <TabItem Header="Lista">
+        <DataGrid ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
+                  IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserResizeColumns="True"
+                  DoubleTapped="OnGridDoubleTapped">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="ID" Binding="{Binding Id}" />
+            <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*" />
+            <DataGridTextColumn Header="Carpeta" Binding="{Binding Path}" Width="*" />
+            <DataGridTextColumn Header="Partidas" Binding="{Binding PathSave}" Width="*" />
+            <DataGridTextColumn Header="Creado" Binding="{Binding Created, StringFormat={}{0:g}}" />
+            <DataGridTextColumn Header="Modificado" Binding="{Binding Updated, StringFormat={}{0:g}}" />
+            <DataGridTextColumn Header="Subido" Binding="{Binding UploadDate, StringFormat={}{0:g}}" />
+            <DataGridCheckBoxColumn Header="Subir" Binding="{Binding Upload}" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </TabItem>
+
+      <!-- Ajustes (antes "Configuración") -->
+      <TabItem Header="Ajustes">
+        <ScrollViewer>
+          <StackPanel Margin="12" Spacing="12" MaxWidth="640" HorizontalAlignment="Left">
+            <TextBlock Text="Configuración" FontSize="18" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" >
+              <TextBlock Grid.Row="0" Text="Archivo de configuración:" Margin="0,0,12,6" />
+              <SelectableTextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SettingsFile}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="1" Text="Base de datos:" Margin="0,0,12,6" />
+              <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DatabaseFile}" TextWrapping="Wrap" />
+              <TextBlock Grid.Row="2" Text="Google Drive:" Margin="0,0,12,6" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding GoogleStatus}" />
+              <TextBlock Grid.Row="3" Text="IGDB (portadas):" Margin="0,0,12,6" />
+              <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding IgdbStatus}" />
+            </Grid>
+            <Button Content="Abrir carpeta de configuración" Command="{Binding OpenConfigFolderCommand}" />
+
+            <Separator Margin="0,8" />
+
+            <TextBlock Text="Zona peligrosa" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock TextWrapping="Wrap" Opacity="0.8"
+                       Text="Borra todos los juegos guardados en este equipo. Se te preguntará si quieres borrar también la carpeta de Google Drive." />
+            <Button Content="Borrar todos los datos" Command="{Binding ResetAllCommand}"
+                    Background="#C42B1C" Foreground="White" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

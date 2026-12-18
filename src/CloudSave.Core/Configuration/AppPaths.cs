@@ -1,0 +1,47 @@
+namespace CloudSave.Core.Configuration;
+
+/// <summary>
+/// Rutas de la aplicación, independientes del sistema operativo.
+/// Linux:   ~/.config/CloudSave, ~/.local/share/CloudSave, ~/.cache/CloudSave
+/// Windows: %APPDATA%\CloudSave, %LOCALAPPDATA%\CloudSave, %LOCALAPPDATA%\CloudSave\cache
+/// </summary>
+public static class AppPaths
+{
+    private const string AppName = "CloudSave";
+
+    /// <summary>Configuración (appsettings.json) y token de Google.</summary>
+    public static string ConfigDir => Ensure(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), AppName));
+
+    /// <summary>Datos persistentes (base de datos).</summary>
+    public static string DataDir => Ensure(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName));
+
+    /// <summary>Caché descartable (portadas descargadas).</summary>
+    public static string CacheDir
+    {
+        get
+        {
+            var xdgCache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+            string baseDir;
+            if (OperatingSystem.IsWindows())
+                baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "cache");
+            else if (!string.IsNullOrEmpty(xdgCache))
+                baseDir = Path.Combine(xdgCache, AppName);
+            else
+                baseDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", AppName);
+            return Ensure(baseDir);
+        }
+    }
+
+    public static string DatabaseFile => Path.Combine(DataDir, "CloudSave.db");
+    public static string SettingsFile => Path.Combine(ConfigDir, "appsettings.json");
+    public static string GoogleTokenDir => Ensure(Path.Combine(ConfigDir, "google-token"));
+    public static string CoverCacheDir => Ensure(Path.Combine(CacheDir, "covers"));
+
+    private static string Ensure(string dir)
+    {
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+}
