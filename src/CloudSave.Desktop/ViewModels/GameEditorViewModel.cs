@@ -1,3 +1,4 @@
+using CloudSave.Core.SaveLocations;
 using CloudSave.Core.Services;
 using CloudSave.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -19,11 +20,12 @@ public partial class GameEditorViewModel : ObservableObject
     public event Action<bool>? CloseRequested;
 
     public GameEditorViewModel(GameService games, IDialogService dialogs, GameCardViewModel? existing = null,
-        CoverService? covers = null, DriveGame? fromDrive = null)
+        CoverService? covers = null, DriveGame? fromDrive = null, SaveLocationService? locations = null)
     {
         _games = games;
         _dialogs = dialogs;
         _covers = covers;
+        _locations = locations;
         SearchGames = SearchGamesAsync;
         if (existing != null)
         {
@@ -39,6 +41,7 @@ public partial class GameEditorViewModel : ObservableObject
             _fromDrive = fromDrive;
             _name = fromDrive.Name;
             _pathSave = fromDrive.SuggestedSavePath ?? "";
+            if (_pathSave.Length == 0) ScheduleDetection(delay: false); // el otro PC es de otro sistema
         }
     }
 
@@ -104,6 +107,116 @@ public partial class GameEditorViewModel : ObservableObject
         if (value is not GameSuggestionViewModel s) return;
         _chosen = s.Suggestion;
         Name = s.Name;
+    }
+
+    // ---------------------------------------------------------------- Carpeta de partidas detectada
+
+    private readonly SaveLocationService? _locations;
+    private CancellationTokenSource? _detection;
+    // Lo que se puso solo: si el usuario no lo ha cambiado, se puede sustituir al cambiar el nombre
+    private string? _autoFilledPath;
+
+    /// <summary>Lo que se sabe de la carpeta de partidas del juego (null si nada).</summary>
+    [ObservableProperty]
+    private string? _detectedText;
+
+    /// <summary>Carpeta habitual que aún no existe en este PC, para el botón «Usar esta».</summary>
+    [ObservableProperty]
+    private string? _detectedPath;
+
+    partial void OnNameChanged(string value) => ScheduleDetection(delay: true);
+
+    private bool CanReplacePathSave => string.IsNullOrWhiteSpace(PathSave) || PathSave == _autoFilledPath;
+
+    private void ScheduleDetection(bool delay)
+    {
+        if (_locations == null || !IsNew) return;
+        _detection?.Cancel();
+        _detection = new CancellationTokenSource();
+        _ = DetectAsync(Name, delay, _detection.Token);
+    }
+
+    private async Task DetectAsync(string name, bool delay, CancellationToken ct)
+    {
+        try
+        {
+            if (delay) await Task.Delay(600, ct); // mientras se escribe, solo cuando se para
+            if (!CanReplacePathSave || string.IsNullOrWhiteSpace(name))
+            {
+                DetectedText = DetectedPath = null;
+                return;
+            }
+            DetectedText = "Buscando dónde guarda las partidas…";
+            DetectedPath = null;
+            var result = await _locations!.FindAsync(name, ct);
+            ct.ThrowIfCancellationRequested();
+            ShowDetection(result);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            DetectedText = DetectedPath = null; // proponer una carpeta nunca es imprescindible
+        }
+    }
+
+    private void ShowDetection(SaveLocationResult? result)
+    {
+        DetectedText = DetectedPath = null;
+        var best = result?.Guesses.FirstOrDefault();
+        if (!CanReplacePathSave) return; // el usuario ha escrito una mientras se buscaba
+        if (best == null)
+        {
+            if (PathSave == _autoFilledPath) PathSave = "";
+            _autoFilledPath = null;
+            return;
+        }
+
+        var shown = ForDisplay(best.Path);
+        var cloud = DescribeCloud(result!.CloudStores);
+        if (best.Exists)
+        {
+            _autoFilledPath = shown;
+            PathSave = shown;
+            DetectedText = (best.ViaProton ? "Carpeta encontrada en el prefijo de Proton de Steam" : "Carpeta encontrada en este PC")
+                           + " con los datos de PCGamingWiki. Compruébala antes de guardar." + cloud;
+        }
+        else
+        {
+            if (PathSave == _autoFilledPath) PathSave = "";
+            _autoFilledPath = null;
+            DetectedPath = shown;
+            DetectedText = $"Este juego suele guardar en {shown}, pero aún no existe en este PC (¿has jugado ya aquí?)." + cloud;
+        }
+    }
+
+    [RelayCommand]
+    private void UseDetected()
+    {
+        if (DetectedPath == null) return;
+        PathSave = DetectedPath;
+        _autoFilledPath = DetectedPath;
+        DetectedPath = null;
+        DetectedText = "Si el juego aún no ha guardado nada, CloudSave descargará aquí las partidas de la nube.";
+    }
+
+    private static string DescribeCloud(IReadOnlyList<string> stores)
+    {
+        if (stores.Count == 0) return "";
+        var names = stores.Select(s => s switch
+        {
+            "steam" => "Steam", "gog" => "GOG", "epic" => "Epic", "origin" => "EA", "uplay" => "Ubisoft Connect",
+            _ => char.ToUpperInvariant(s[0]) + s[1..],
+        }).ToList();
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " y " + names[^1];
+        return $" Ten en cuenta que en {list} ya tiene nube propia.";
+    }
+
+    /// <summary>Con ~ en lugar de la carpeta personal (en Linux), como se suele escribir.</summary>
+    private static string ForDisplay(string path)
+    {
+        if (OperatingSystem.IsWindows()) return path;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('/');
+        return home.Length > 0 && path.StartsWith(home + "/", StringComparison.Ordinal) ? "~" + path[home.Length..] : path;
     }
 
     [ObservableProperty]

@@ -48,8 +48,9 @@ Para que aparezca en el menú de aplicaciones, puedes usar [Gear Lever](https://
 1. **Conecta Google Drive.** Pulsa «Conectar Drive» y elige tu cuenta en el navegador. Si el navegador
    no se abre, CloudSave muestra un aviso con «Abrir de nuevo» y «Copiar enlace».
 2. **Añade un juego.** Pulsa «Añadir juego» y escribe su nombre: CloudSave te sugiere juegos con su
-   portada. Después elige la **carpeta donde el juego guarda las partidas**
-   (mira [cómo encontrarla](#dónde-guarda-las-partidas-mi-juego)).
+   portada y, para la mayoría, **encuentra solo la carpeta donde guarda las partidas** (también la de
+   los juegos de Windows en Linux con Proton). Compruébala; si no la encuentra, mira
+   [cómo encontrarla](#dónde-guarda-las-partidas-mi-juego).
 
    ![Añadir un juego: CloudSave sugiere nombres con su portada](docs/img/anadir-juego.png)
 
@@ -97,8 +98,11 @@ arranca solo al iniciar sesión en tu PC:
 
 ## Dónde guarda las partidas mi juego
 
-Cada juego guarda sus partidas en un sitio distinto. La forma más rápida de saberlo es buscar el juego
-en [PCGamingWiki](https://www.pcgamingwiki.com/) y mirar el apartado **«Save game data location»**.
+Cada juego guarda sus partidas en un sitio distinto. Al añadir un juego, CloudSave busca su carpeta en
+el [manifiesto de Ludusavi](https://github.com/mtkennerly/ludusavi-manifest), hecho con los datos de
+[PCGamingWiki](https://www.pcgamingwiki.com/): si ya existe en tu PC la rellena sola, y si no, te dice
+dónde suele estar. Si el juego no aparece, búscalo en PCGamingWiki y mira el apartado
+**«Save game data location»**.
 
 Los sitios más habituales:
 
@@ -132,6 +136,8 @@ Documentos o un prefijo de Wine entero.
 - La sesión de Google se guarda en tu PC y solo la puede leer tu usuario.
 - Al abrirse, CloudSave mira en GitHub si hay una versión nueva y te avisa. No descarga ni instala nada
   por su cuenta, y puedes desactivarlo en Ajustes → «Versiones nuevas».
+- Para encontrar la carpeta de partidas, descarga de GitHub la lista pública de Ludusavi (una vez por
+  semana como mucho). La búsqueda se hace en tu PC: no envía el nombre del juego.
 - Para quitarle el acceso: Ajustes → «Cerrar sesión», o desde
   [los permisos de tu cuenta de Google](https://myaccount.google.com/permissions).
 

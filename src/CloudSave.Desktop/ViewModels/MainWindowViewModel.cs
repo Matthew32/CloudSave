@@ -5,6 +5,7 @@ using Avalonia.Controls.Notifications;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CloudSave.Core.Configuration;
+using CloudSave.Core.SaveLocations;
 using CloudSave.Core.Services;
 using CloudSave.Core.Sync;
 using CloudSave.Desktop.Services;
@@ -20,6 +21,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     private readonly GameService _games;
     private readonly CoverService _covers;
+    // Propone la carpeta de partidas al añadir un juego (manifiesto de Ludusavi, con caché)
+    private readonly SaveLocationService _locations = new();
     private readonly IDialogService _dialogs;
     private readonly CloudSaveOptions _options;
     private readonly SaveSyncService _sync;
@@ -344,7 +347,7 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task AddFromDriveAsync(DriveGameViewModel? item)
     {
         if (item == null) return;
-        if (!await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, fromDrive: item.Game)))
+        if (!await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, fromDrive: item.Game, locations: _locations)))
             return;
         await RefreshAsync();
         // Se descargan ya sus partidas (si aquí también hay, se pregunta cuáles conservar)
@@ -360,7 +363,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task AddAsync()
     {
-        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers)))
+        if (await _dialogs.ShowEditorAsync(new GameEditorViewModel(_games, _dialogs, covers: _covers, locations: _locations)))
         {
             IsDriveConnected = true; // añadir un juego conecta con Drive
             await RefreshAsync();
