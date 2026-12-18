@@ -1,0 +1,48 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CloudSave.Desktop.ViewModels"
+        x:Class="CloudSave.Desktop.Views.GameEditorWindow"
+        x:DataType="vm:GameEditorViewModel"
+        Title="{Binding Title}"
+        Icon="/Assets/cloudSave.ico"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+
+  <StackPanel Margin="20" Spacing="12">
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Nombre del juego" />
+      <TextBox Text="{Binding Name}" Watermark="Ej.: Elden Ring" />
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Carpeta del juego" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Examinar…" Margin="6,0,0,0" Command="{Binding BrowsePathCommand}" />
+        <TextBox Text="{Binding Path}" />
+      </DockPanel>
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Text="Carpeta de partidas guardadas" />
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Examinar…" Margin="6,0,0,0" Command="{Binding BrowsePathSaveCommand}" />
+        <TextBox Text="{Binding PathSave}" />
+      </DockPanel>
+    </StackPanel>
+
+    <TextBlock Text="{Binding Error}" Foreground="#C42B1C" TextWrapping="Wrap"
+               IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <DockPanel Margin="0,8,0,0">
+      <Button DockPanel.Dock="Left" Content="Borrar" Command="{Binding DeleteCommand}"
+              IsVisible="{Binding !IsNew}" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <ProgressBar IsIndeterminate="True" Width="80" IsVisible="{Binding IsBusy}" />
+        <Button Content="Cancelar" IsCancel="True" Command="{Binding CancelCommand}" MinWidth="90" />
+        <Button Content="Guardar" IsDefault="True" Command="{Binding SaveCommand}" MinWidth="90"
+                Classes="accent" />
+      </StackPanel>
+    </DockPanel>
+  </StackPanel>
+</Window>

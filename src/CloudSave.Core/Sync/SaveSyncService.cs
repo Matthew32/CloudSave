@@ -1,0 +1,261 @@
+using CloudSave.Core.Configuration;
+using CloudSave.Core.Data;
+using CloudSave.Core.Models;
+using CloudSave.Core.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace CloudSave.Core.Sync;
+
+public enum SyncOutcome { UpToDate, Uploaded, Downloaded, Skipped, NothingToSync }
+
+public enum ConflictChoice { UploadLocal, DownloadRemote, Skip }
+
+/// <summary>Las partidas cambiaron en este equipo y en la nube desde la última sincronización.</summary>
+public sealed record SyncConflict(string GameName, string LocalPath, RemoteBackup Remote, bool HasHistory);
+
+public sealed record SyncReport(long GameId, string GameName, SyncOutcome Outcome, string Message);
+
+/// <summary>
+/// Sincroniza la carpeta de partidas de cada juego con su carpeta en la nube.
+///
+/// Cada subida es un .zip con la huella (SHA-256) de su contenido. Comparando la huella
+/// local, la del último zip y la de la última sincronización en este equipo se decide:
+///   - solo ha cambiado lo local → subir
+///   - solo ha cambiado la nube  → descargar (antes se hace copia local)
+///   - han cambiado las dos      → conflicto: decide el usuario
+/// </summary>
+public sealed class SaveSyncService
+{
+    private readonly ISaveRemote _remote;
+    private readonly SyncStateStore _state;
+    private readonly SyncOptions _options;
+    private readonly Func<CloudSaveDbContext> _dbFactory;
+    private readonly string _workDir;
+    private readonly string _backupDir;
+
+    public SaveSyncService(ISaveRemote remote, SyncStateStore state, SyncOptions options,
+        Func<CloudSaveDbContext>? dbFactory = null, string? workDir = null, string? backupDir = null)
+    {
+        _remote = remote;
+        _state = state;
+        _options = options;
+        _dbFactory = dbFactory ?? (() => new CloudSaveDbContext());
+        _workDir = workDir ?? Path.Combine(AppPaths.CacheDir, "sync");
+        _backupDir = backupDir ?? Path.Combine(AppPaths.DataDir, "backups");
+    }
+
+    /// <summary>Sincroniza un juego. <paramref name="resolveConflict"/> decide si hay conflicto.</summary>
+    public async Task<SyncReport> SyncAsync(long gameId,
+        Func<SyncConflict, Task<ConflictChoice>> resolveConflict, CancellationToken ct = default)
+    {
+        var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
+
+        var localHash = await Task.Run(() => SaveArchive.ComputeHash(savePath), ct);
+        var localEmpty = localHash == SaveArchive.EmptyHash;
+        var remote = await GetLatestAsync(folderId, ct);
+        var state = _state.Get(gameId);
+
+        if (remote == null)
+        {
+            return localEmpty
+                ? Report(game, SyncOutcome.NothingToSync, "No hay partidas ni en local ni en la nube.")
+                : await UploadCoreAsync(game, folderId, savePath, ct);
+        }
+
+        if (localHash == remote.Hash)
+        {
+            _state.Set(gameId, new GameSyncState { Hash = localHash, RemoteFileId = remote.Id, SyncedAtUtc = DateTime.UtcNow });
+            return Report(game, SyncOutcome.UpToDate, "Ya está sincronizado.");
+        }
+
+        // Sin partidas locales: no hay nada que perder, se descarga
+        if (localEmpty)
+            return await DownloadCoreAsync(game, savePath, remote, ct);
+
+        if (state != null)
+        {
+            var localChanged = localHash != state.Hash;
+            var remoteChanged = remote.Hash != state.Hash;
+            if (localChanged && !remoteChanged)
+                return await UploadCoreAsync(game, folderId, savePath, ct);
+            if (!localChanged && remoteChanged)
+                return await DownloadCoreAsync(game, savePath, remote, ct);
+        }
+
+        // Cambiaron las dos (o es la primera vez en este equipo y no coinciden)
+        var choice = await resolveConflict(new SyncConflict(game.Name, savePath, remote, state != null));
+        return choice switch
+        {
+            ConflictChoice.UploadLocal => await UploadCoreAsync(game, folderId, savePath, ct),
+            ConflictChoice.DownloadRemote => await DownloadCoreAsync(game, savePath, remote, ct),
+            _ => Report(game, SyncOutcome.Skipped, "Conflicto sin resolver: no se ha hecho nada."),
+        };
+    }
+
+    /// <summary>Sube las partidas locales aunque la nube tenga algo más nuevo.</summary>
+    public async Task<SyncReport> ForceUploadAsync(long gameId, CancellationToken ct = default)
+    {
+        var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
+        if (SaveArchive.ListFiles(savePath).Count == 0)
+            throw new CloudSaveException($"La carpeta de partidas de \"{game.Name}\" está vacía.");
+        return await UploadCoreAsync(game, folderId, savePath, ct);
+    }
+
+    /// <summary>Sustituye las partidas locales por la última copia de la nube.</summary>
+    public async Task<SyncReport> ForceDownloadAsync(long gameId, CancellationToken ct = default)
+    {
+        var (game, folderId, savePath) = await LoadGameAsync(gameId, ct);
+        var remote = await GetLatestAsync(folderId, ct)
+                     ?? throw new CloudSaveException($"No hay ninguna copia de \"{game.Name}\" en la nube.");
+        return await DownloadCoreAsync(game, savePath, remote, ct);
+    }
+
+    /// <summary>Olvida el estado de sincronización (al borrar el juego).</summary>
+    public void Forget(long gameId) => _state.Remove(gameId);
+
+    private async Task<SyncReport> UploadCoreAsync(Videogame game, string folderId, string savePath, CancellationToken ct)
+    {
+        Directory.CreateDirectory(_workDir);
+        var now = DateTime.UtcNow;
+        var name = $"{now:yyyyMMdd-HHmmss}_{SafeMachineName()}.zip";
+        var zipPath = Path.Combine(_workDir, Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+            // La huella se calcula del zip, no de la carpeta: es exactamente lo que se sube
+            // aunque el juego modifique algún archivo mientras tanto.
+            var hash = await Task.Run(() =>
+            {
+                SaveArchive.CreateZip(savePath, zipPath);
+                return SaveArchive.ComputeZipHash(zipPath);
+            }, ct);
+
+            var props = new Dictionary<string, string>
+            {
+                [DriveSaveRemote.HashKey] = hash,
+                [DriveSaveRemote.CreatedKey] = now.ToString("O"),
+                [DriveSaveRemote.MachineKey] = Environment.MachineName,
+            };
+            var fileId = await _remote.UploadAsync(folderId, zipPath, name, props, ct);
+
+            _state.Set(game.Id, new GameSyncState { Hash = hash, RemoteFileId = fileId, SyncedAtUtc = now });
+            await MarkUploadedAsync(game.Id, now.ToLocalTime(), ct);
+            await PruneRemoteAsync(folderId, ct);
+            return Report(game, SyncOutcome.Uploaded, "Partidas subidas.");
+        }
+        finally
+        {
+            TryDelete(zipPath);
+        }
+    }
+
+    private async Task<SyncReport> DownloadCoreAsync(Videogame game, string savePath, RemoteBackup remote, CancellationToken ct)
+    {
+        Directory.CreateDirectory(_workDir);
+        var zipPath = Path.Combine(_workDir, Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+            await _remote.DownloadAsync(remote.Id, zipPath, ct);
+
+            await Task.Run(() =>
+            {
+                if (SaveArchive.ComputeZipHash(zipPath) != remote.Hash)
+                    throw new CloudSaveException($"La copia descargada de \"{game.Name}\" está dañada; no se ha tocado nada.");
+
+                BackupLocal(game.Id, savePath);
+                SaveArchive.RestoreZip(zipPath, savePath, _workDir);
+            }, ct);
+
+            _state.Set(game.Id, new GameSyncState { Hash = remote.Hash, RemoteFileId = remote.Id, SyncedAtUtc = DateTime.UtcNow });
+            var from = string.IsNullOrEmpty(remote.Machine) ? "" : $" (subidas desde {remote.Machine})";
+            return Report(game, SyncOutcome.Downloaded, $"Partidas descargadas{from}.");
+        }
+        finally
+        {
+            TryDelete(zipPath);
+        }
+    }
+
+    /// <summary>Copia de seguridad local antes de sobrescribir. Guarda las últimas N.</summary>
+    private void BackupLocal(long gameId, string savePath)
+    {
+        if (SaveArchive.ListFiles(savePath).Count == 0) return;
+
+        var dir = Path.Combine(_backupDir, gameId.ToString());
+        Directory.CreateDirectory(dir);
+        SaveArchive.CreateZip(savePath, Path.Combine(dir, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}.zip"));
+
+        foreach (var old in Directory.GetFiles(dir, "*.zip").OrderByDescending(f => f, StringComparer.Ordinal)
+                     .Skip(Math.Max(1, _options.KeepLocalBackups)))
+            TryDelete(old);
+    }
+
+    /// <summary>Borra de la nube las copias más antiguas, dejando las últimas N.</summary>
+    private async Task PruneRemoteAsync(string folderId, CancellationToken ct)
+    {
+        try
+        {
+            var all = await _remote.ListAsync(folderId, ct);
+            foreach (var old in all.OrderByDescending(b => b.CreatedUtc).Skip(Math.Max(1, _options.KeepVersions)))
+                await _remote.DeleteAsync(old.Id, ct);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // Limpiar versiones viejas no es crítico: se reintenta en la próxima subida
+        }
+    }
+
+    private async Task<RemoteBackup?> GetLatestAsync(string folderId, CancellationToken ct) =>
+        (await _remote.ListAsync(folderId, ct)).OrderByDescending(b => b.CreatedUtc).FirstOrDefault();
+
+    private async Task<(Videogame Game, string FolderId, string SavePath)> LoadGameAsync(long gameId, CancellationToken ct)
+    {
+        await using var db = _dbFactory();
+        var game = await db.Videogames.AsNoTracking().Include(g => g.Folder).FirstOrDefaultAsync(g => g.Id == gameId, ct)
+                   ?? throw new CloudSaveException("El juego ya no existe.");
+
+        if (game.Folder == null || string.IsNullOrEmpty(game.Folder.DriveId))
+            throw new CloudSaveException($"\"{game.Name}\" no tiene carpeta en la nube.");
+        if (string.IsNullOrWhiteSpace(game.PathSave))
+            throw new CloudSaveException($"\"{game.Name}\" no tiene carpeta de partidas.");
+
+        var savePath = ExpandPath(game.PathSave);
+        if (LooksLikeOtherOs(savePath))
+            throw new CloudSaveException(
+                $"La carpeta de partidas de \"{game.Name}\" es de otro sistema:\n{game.PathSave}\nEdita el juego y elige la carpeta de este equipo.");
+
+        return (game, game.Folder.DriveId, savePath);
+    }
+
+    private async Task MarkUploadedAsync(long gameId, DateTime when, CancellationToken ct)
+    {
+        await using var db = _dbFactory();
+        await db.Videogames.Where(g => g.Id == gameId)
+            .ExecuteUpdateAsync(s => s.SetProperty(g => g.UploadDate, when).SetProperty(g => g.Upload, true), ct);
+    }
+
+    /// <summary>Permite "~" y variables de entorno en la ruta (p. ej. ~/.local/share/juego).</summary>
+    public static string ExpandPath(string path)
+    {
+        path = Environment.ExpandEnvironmentVariables(path.Trim());
+        if (path == "~" || path.StartsWith("~/"))
+            path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), path.TrimStart('~', '/'));
+        return path;
+    }
+
+    /// <summary>Una ruta "C:\..." en Linux, o "/home/..." en Windows, no es de este equipo.</summary>
+    private static bool LooksLikeOtherOs(string path) =>
+        OperatingSystem.IsWindows()
+            ? path.StartsWith('/')
+            : path.Length >= 2 && char.IsLetter(path[0]) && path[1] == ':';
+
+    private static string SafeMachineName() =>
+        string.Concat(Environment.MachineName.Select(c => char.IsLetterOrDigit(c) || c == '-' ? c : '_'));
+
+    private static SyncReport Report(Videogame game, SyncOutcome outcome, string message) =>
+        new(game.Id, game.Name, outcome, message);
+
+    private static void TryDelete(string file)
+    {
+        try { if (File.Exists(file)) File.Delete(file); } catch { /* temporal */ }
+    }
+}
