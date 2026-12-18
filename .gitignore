@@ -364,3 +364,6 @@ FodyWeavers.xsd
 # CloudSave: claves de Google/IGDB (copia de appsettings.example.json). Nunca a git.
 /appsettings.json
 src/**/appsettings.json
+# Instaladores (packaging/)
+/build/
+/dist/

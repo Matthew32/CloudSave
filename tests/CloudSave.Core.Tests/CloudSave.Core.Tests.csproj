@@ -16,6 +16,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/CloudSave.Core/CloudSave.Core.csproj" />
+    <ProjectReference Include="../../src/CloudSave.Worker/CloudSave.Worker.csproj" />
   </ItemGroup>
 
 </Project>

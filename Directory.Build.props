@@ -1,0 +1,9 @@
+<Project>
+  <!-- Versión de CloudSave. Al publicar una Release se toma de la etiqueta (v1.2.3 → 1.2.3). -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>CloudSave</Product>
+    <!-- Sin el hash del commit en la versión que se muestra -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>
