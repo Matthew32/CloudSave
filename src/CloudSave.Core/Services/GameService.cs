@@ -298,6 +298,11 @@ public sealed class GameService
         // La carpeta del juego es opcional; la de partidas es la que se sincroniza
         if (name.Length == 0 || string.IsNullOrWhiteSpace(pathSave))
             throw new CloudSaveException("Faltan el nombre o la carpeta de partidas.");
+        // Una ruta de otro sistema se puede guardar (se avisa al sincronizar); una de este
+        // equipo no puede ser una carpeta general que se vaciaría al descargar
+        var expanded = SaveSyncService.ExpandPath(pathSave);
+        if (!SaveSyncService.LooksLikeOtherOs(expanded) && SavePathGuard.Check(expanded) is { } problem)
+            throw new CloudSaveException(problem);
         return name;
     }
 }

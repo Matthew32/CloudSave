@@ -14,8 +14,9 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Solo lectura por defecto; el trabajo «release» pide escritura para crear la Release
 permissions:
-  contents: write
+  contents: read
 
 env:
   DOTNET_NOLOGO: true
@@ -27,7 +28,9 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
       - id: v
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
@@ -36,14 +39,22 @@ jobs:
             base="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)"
             version="$base-dev.$GITHUB_RUN_NUMBER"
           fi
+          # Solo versiones del tipo 1.2.3 o 1.2.3-algo: el nombre de una etiqueta puede
+          # contener caracteres como $( ) ; que no deben llegar nunca a un script
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::Versión no válida: la etiqueta tiene que ser v1.2.3 o v1.2.3-algo"
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Versión: $version"
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 8.0.x
       - run: dotnet test tests/CloudSave.Core.Tests -c Release
@@ -54,8 +65,10 @@ jobs:
     # con esa glibc o más nueva
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 8.0.x
       - name: Claves
@@ -67,8 +80,11 @@ jobs:
           else
             echo "::warning::Falta el secreto CLOUDSAVE_APPSETTINGS: la AppImage irá sin claves."
           fi
-      - run: packaging/linux/build-appimage.sh "${{ needs.version.outputs.version }}"
-      - uses: actions/upload-artifact@v6
+      - name: AppImage
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: packaging/linux/build-appimage.sh "$VERSION"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: linux
           path: dist/*.AppImage
@@ -78,8 +94,10 @@ jobs:
     needs: [version, test]
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-dotnet@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           dotnet-version: 8.0.x
       - name: Claves
@@ -93,18 +111,26 @@ jobs:
             Write-Output "::warning::Falta el secreto CLOUDSAVE_APPSETTINGS: el instalador irá sin claves."
           }
       - name: Compilar
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: >
           dotnet publish src/CloudSave.Desktop/CloudSave.Desktop.csproj -c Release -r win-x64 --self-contained
-          -p:Version=${{ needs.version.outputs.version }} -p:DebugType=none -o build/win-x64
+          "-p:Version=$env:VERSION" -p:DebugType=none -o build/win-x64
       - name: Instalador
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          choco install innosetup --no-progress -y
+          # Inno Setup viene instalado en las máquinas de GitHub; si no, la versión probada
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { $iscc = (Get-Command iscc).Source }
-          & $iscc /Q "/DAppVersion=${{ needs.version.outputs.version }}" "/DPublishDir=$PWD\build\win-x64" packaging\windows\cloudsave.iss
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version 6.7.1 --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $iscc /Q "/DAppVersion=$env:VERSION" "/DPublishDir=$PWD\build\win-x64" packaging\windows\cloudsave.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: windows
           path: dist/*-Setup.exe
@@ -114,16 +140,19 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [version, linux, windows]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           path: dist
           merge-multiple: true
       - name: Crear la Release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "CloudSave ${{ needs.version.outputs.version }}" \
+            --title "CloudSave $VERSION" \
             --generate-notes

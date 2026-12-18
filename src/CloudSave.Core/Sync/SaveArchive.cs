@@ -14,11 +14,27 @@ public static class SaveArchive
     /// <summary>Huella de una carpeta sin archivos (o que no existe).</summary>
     public static readonly string EmptyHash = Hash(Array.Empty<(string Relative, string Full)>());
 
-    /// <summary>Archivos de la carpeta, ordenados, con su ruta relativa normalizada a '/'.</summary>
+    /// <summary>Límites al restaurar un zip (evitan llenar el disco con un zip malicioso o dañado).</summary>
+    public const long MaxRestoreBytes = 16L * 1024 * 1024 * 1024;
+    public const int MaxRestoreEntries = 200_000;
+
+    // Los enlaces simbólicos (y las uniones de Windows) no se siguen ni se suben: en un
+    // prefijo de Wine/Proton, dosdevices/z: apunta a "/" y se subiría el disco entero.
+    private static readonly EnumerationOptions WalkOptions = new()
+    {
+        RecurseSubdirectories = true,
+        AttributesToSkip = FileAttributes.ReparsePoint,
+        IgnoreInaccessible = false,
+    };
+
+    /// <summary>
+    /// Archivos de la carpeta, ordenados, con su ruta relativa normalizada a '/'.
+    /// Sin enlaces simbólicos: ni a archivos ni a carpetas.
+    /// </summary>
     public static List<(string Relative, string Full)> ListFiles(string directory)
     {
         if (!Directory.Exists(directory)) return new();
-        return Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(directory, "*", WalkOptions)
             .Select(full => (Relative: Path.GetRelativePath(directory, full).Replace('\\', '/'), Full: full))
             .OrderBy(f => f.Relative, StringComparer.Ordinal)
             .ToList();
@@ -94,6 +110,9 @@ public static class SaveArchive
             var stagingRoot = Path.GetFullPath(staging) + Path.DirectorySeparatorChar;
             using (var zip = ZipFile.OpenRead(zipFile))
             {
+                if (zip.Entries.Count > MaxRestoreEntries ||
+                    zip.Entries.Sum(e => e.Length) > MaxRestoreBytes)
+                    throw new InvalidDataException("La copia es demasiado grande para ser una carpeta de partidas.");
                 foreach (var entry in zip.Entries)
                 {
                     var relative = entry.FullName.Replace('\\', '/');
@@ -107,6 +126,12 @@ public static class SaveArchive
             }
 
             Directory.CreateDirectory(directory);
+            // Antes de tocar nada: si algún archivo tuviera que pasar por un enlace simbólico
+            // de la carpeta, se cancela sin haber borrado ni escrito nada
+            foreach (var entry in Directory.EnumerateFileSystemEntries(staging, "*", SearchOption.AllDirectories))
+                if (PassesThroughLink(directory, Path.Combine(directory, Path.GetRelativePath(staging, entry))))
+                    throw new InvalidDataException(
+                        $"No se puede restaurar {Path.GetRelativePath(staging, entry)}: en la carpeta hay un enlace simbólico en su lugar.");
             ClearDirectory(directory);
             CopyDirectory(staging, directory);
         }
@@ -116,21 +141,50 @@ public static class SaveArchive
         }
     }
 
+    /// <summary>
+    /// Vacía la carpeta salvo los enlaces simbólicos (no se subieron, así que tampoco se
+    /// borran ni se sigue lo que hay detrás de ellos).
+    /// </summary>
     private static void ClearDirectory(string directory)
     {
         foreach (var file in Directory.EnumerateFiles(directory))
-            File.Delete(file);
+            if (!IsLink(file)) File.Delete(file);
         foreach (var sub in Directory.EnumerateDirectories(directory))
-            Directory.Delete(sub, recursive: true);
+        {
+            if (IsLink(sub)) continue;
+            ClearDirectory(sub);
+            if (!Directory.EnumerateFileSystemEntries(sub).Any())
+                Directory.Delete(sub);
+        }
     }
+
+    private static bool PassesThroughLink(string root, string path)
+    {
+        var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
+        for (var p = Path.GetFullPath(path); p.Length > rootFull.Length; p = Path.GetDirectoryName(p)!)
+            if ((File.Exists(p) || Directory.Exists(p)) && IsLink(p)) return true;
+        return false;
+    }
+
+    private static bool IsLink(string path) =>
+        (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
     private static void CopyDirectory(string source, string target)
     {
         foreach (var dir in Directory.EnumerateDirectories(source, "*", SearchOption.AllDirectories))
-            Directory.CreateDirectory(Path.Combine(target, Path.GetRelativePath(source, dir)));
+        {
+            var dest = Path.Combine(target, Path.GetRelativePath(source, dir));
+            if (PassesThroughLink(target, dest))
+                throw new InvalidDataException($"No se restaura {Path.GetRelativePath(source, dir)}: pasa por un enlace simbólico.");
+            Directory.CreateDirectory(dest);
+        }
         foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
         {
             var dest = Path.Combine(target, Path.GetRelativePath(source, file));
+            // Nunca se escribe a través de un enlace simbólico que haya en la carpeta:
+            // acabaría fuera de ella
+            if (PassesThroughLink(target, dest))
+                throw new InvalidDataException($"No se restaura {Path.GetRelativePath(source, file)}: pasa por un enlace simbólico.");
             File.Copy(file, dest, overwrite: true);
             File.SetLastWriteTime(dest, File.GetLastWriteTime(file));
         }

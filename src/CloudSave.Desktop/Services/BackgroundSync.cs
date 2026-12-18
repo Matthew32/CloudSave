@@ -168,11 +168,8 @@ public abstract class LoginItemBackgroundSync : BackgroundSync
     protected abstract void Save(string command);
     protected abstract void Remove();
 
-    protected static string CommandLine()
-    {
-        var (file, args, _) = WorkerCommand();
-        return string.Join(' ', new[] { file }.Concat(args).Select(a => "\"" + a + "\""));
-    }
+    /// <summary>Orden guardada para arrancar el servicio (con el formato de cada sistema).</summary>
+    protected abstract string CommandLine();
 
     public override bool IsEnabled => SavedCommand != null;
 
@@ -213,6 +210,13 @@ public sealed class WindowsBackgroundSync : LoginItemBackgroundSync
 
     public override string LogHint => WorkerHost.LogFile;
 
+    // Formato de la clave Run: cada argumento entre comillas (las rutas de Windows no pueden contener ")
+    protected override string CommandLine()
+    {
+        var (file, args, _) = WorkerCommand();
+        return string.Join(' ', new[] { file }.Concat(args).Select(a => "\"" + a + "\""));
+    }
+
     protected override string? SavedCommand
     {
         get
@@ -245,6 +249,12 @@ public sealed class XdgBackgroundSync : LoginItemBackgroundSync
         "autostart", "cloudsave-worker.desktop");
 
     public override string LogHint => "(sin registro: arranca CloudSave --worker en una terminal para verlo)";
+
+    protected override string CommandLine()
+    {
+        var (file, args, _) = WorkerCommand();
+        return DesktopEntry.ExecValue(file, args);
+    }
 
     protected override string? SavedCommand =>
         File.Exists(EntryFile)

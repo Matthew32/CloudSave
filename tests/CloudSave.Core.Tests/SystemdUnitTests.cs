@@ -25,3 +25,12 @@ public sealed class SystemdUnitTests
         Assert.Contains("ExecStart=\"/tmp/a\\\"b\\\\c\"",
             SystemdUnit.Build("/tmp/a\"b\\c", Array.Empty<string>(), null));
 }
+
+public sealed class DesktopEntryTests
+{
+    [Fact]
+    public void ExecValue_EscapesShellAndDesktopSpecialCharacters() =>
+        Assert.Equal(
+            "\"/home/a/$(rm -rf ~)`x`/C:\\\\\\\\d 100%%.AppImage\" \"--worker\"".Replace("$", "\\\\$").Replace("`", "\\\\`"),
+            DesktopEntry.ExecValue("/home/a/$(rm -rf ~)`x`/C:\\d 100%.AppImage", new[] { "--worker" }));
+}
