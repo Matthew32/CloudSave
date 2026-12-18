@@ -75,7 +75,7 @@
                 <HyperlinkButton Content="Google Auth Platform"
                                  NavigateUri="https://console.cloud.google.com/auth/overview" />
                 <TextBlock Classes="step"
-                           Text="4. En «Público», pulsa «Publicar app». CloudSave solo pide acceso a los archivos que crea él mismo, así que Google no exige revisión. (Si la dejas en «Prueba», añade tu correo como usuario de prueba: Google cerrará la sesión cada 7 días.)" />
+                           Text="4. En «Público», pulsa «Publicar app». CloudSave solo pide acceso a los archivos que crea él mismo, así que Google no exige revisión. (Si la dejas en «Prueba» sin añadir tu correo como usuario de prueba, Google mostrará «Acceso bloqueado: no ha completado el proceso de verificación»; y aunque lo añadas, cerrará la sesión cada 7 días.) Al conectar, el aviso «Google no ha verificado esta app» se salta con «Configuración avanzada» → «Ir a CloudSave»." />
                 <TextBlock Classes="step"
                            Text="5. En «Clientes», pulsa «Crear cliente», elige el tipo «App de escritorio» y créalo. Copia aquí el ID de cliente y el secreto." />
                 <HyperlinkButton Content="Clientes de OAuth"
