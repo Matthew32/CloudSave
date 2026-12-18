@@ -1,6 +1,7 @@
 using CloudSave.Core.Configuration;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.ViewModels;
 
@@ -39,13 +40,13 @@ public partial class KeysEditorViewModel : ObservableObject
     public bool HasBundledIgdb { get; }
 
     public string GoogleHint => HasBundledGoogle
-        ? "Opcional: CloudSave ya trae claves de Google. Déjalo vacío para usar esas."
-        : "CloudSave no trae claves de Google: sin ellas no se puede sincronizar.";
+        ? L.T("Opcional: CloudSave ya trae claves de Google. Déjalo vacío para usar esas.")
+        : L.T("CloudSave no trae claves de Google: sin ellas no se puede sincronizar.");
     public string IgdbHint => HasBundledIgdb
-        ? "Opcional: CloudSave ya trae claves de IGDB. Déjalo vacío para usar esas."
-        : "Opcional: solo sirven para descargar las portadas de los juegos.";
+        ? L.T("Opcional: CloudSave ya trae claves de IGDB. Déjalo vacío para usar esas.")
+        : L.T("Opcional: solo sirven para descargar las portadas de los juegos.");
 
-    public string FileLocation => $"Se guardan solo en este equipo, en {_file} (solo tu usuario puede leerlo).";
+    public string FileLocation => L.T($"Se guardan solo en este equipo, en {_file} (solo tu usuario puede leerlo).");
 
     [ObservableProperty] private string _googleClientId;
     [ObservableProperty] private string _googleClientSecret;
@@ -69,7 +70,7 @@ public partial class KeysEditorViewModel : ObservableObject
 
         if (google != null && !google.ClientId.EndsWith(GoogleIdSuffix, StringComparison.Ordinal))
         {
-            Error = $"El ID de cliente de Google termina en «{GoogleIdSuffix}». Revisa que lo has copiado entero.";
+            Error = L.T($"El ID de cliente de Google termina en «{GoogleIdSuffix}». Revisa que lo has copiado entero.");
             return;
         }
 
@@ -91,7 +92,7 @@ public partial class KeysEditorViewModel : ObservableObject
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            Error = $"No se pudieron guardar: {e.Message}";
+            Error = L.T($"No se pudieron guardar: {e.Message}");
             return;
         }
         GoogleChanged = google != _originalGoogle;
@@ -107,7 +108,7 @@ public partial class KeysEditorViewModel : ObservableObject
         if (id.Length == 0 && secret.Length == 0) return true;   // sin claves propias
         if (id.Length == 0 || secret.Length == 0)
         {
-            Error = $"Faltan el ID o el secreto de {api}: rellena los dos, o deja los dos vacíos.";
+            Error = L.T($"Faltan el ID o el secreto de {api}: rellena los dos, o deja los dos vacíos.");
             return false;
         }
         keys = new ApiKeys(id, secret);

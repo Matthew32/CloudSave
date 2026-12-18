@@ -1,4 +1,5 @@
 using CloudSave.Core.Configuration;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Sync;
 
@@ -13,29 +14,27 @@ public static class SavePathGuard
     public static string? Check(string path)
     {
         if (string.IsNullOrWhiteSpace(path))
-            return "Falta la carpeta de partidas.";
+            return L.T("Falta la carpeta de partidas.");
         if (!Path.IsPathFullyQualified(path))
-            return "La carpeta de partidas tiene que ser una ruta completa (por ejemplo ~/… o C:\\…).";
+            return L.T("La carpeta de partidas tiene que ser una ruta completa (por ejemplo ~/… o C:\\…).");
 
         var full = Path.GetFullPath(path);
         if (string.Equals(full.TrimEnd('/', '\\'), (Path.GetPathRoot(full) ?? "").TrimEnd('/', '\\'), Comparison))
-            return "No se puede usar la raíz del disco como carpeta de partidas.";
+            return L.T("No se puede usar la raíz del disco como carpeta de partidas.");
         full = Normalize(full);
 
         foreach (var forbidden in ForbiddenFolders())
             if (Same(full, forbidden))
-                return $"«{path}» es una carpeta general, no la de un juego: al descargar se borraría todo lo que " +
-                       "contiene. Elige la subcarpeta donde el juego guarda sus partidas.";
+                return L.T($"«{path}» es una carpeta general, no la de un juego: al descargar se borraría todo lo que contiene. Elige la subcarpeta donde el juego guarda sus partidas.");
 
         // Tampoco una carpeta que contenga los datos de CloudSave (se borrarían al restaurar)
         foreach (var own in OwnFolders())
             if (IsInside(own, full))
-                return "Esa carpeta contiene los datos de CloudSave. Elige la subcarpeta del juego.";
+                return L.T("Esa carpeta contiene los datos de CloudSave. Elige la subcarpeta del juego.");
 
         // Un prefijo de Wine/Proton entero (con drive_c y dosdevices) es todo un «Windows»
         if (Directory.Exists(Path.Combine(full, "drive_c")) || Directory.Exists(Path.Combine(full, "dosdevices")))
-            return "Es un prefijo de Wine/Proton entero. Elige la carpeta de partidas que hay dentro " +
-                   "(normalmente en drive_c/users/steamuser/…).";
+            return L.T("Es un prefijo de Wine/Proton entero. Elige la carpeta de partidas que hay dentro (normalmente en drive_c/users/steamuser/…).");
 
         return null;
     }

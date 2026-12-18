@@ -1,5 +1,6 @@
 using CloudSave.Core.Sync;
 using CommunityToolkit.Mvvm.Input;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.ViewModels;
 
@@ -13,14 +14,14 @@ public sealed class VersionItem(RemoteBackup backup, bool isLatest)
     {
         get
         {
-            if (Backup.CreatedUtc == DateTime.MinValue) return "Fecha desconocida";
+            if (Backup.CreatedUtc == DateTime.MinValue) return L.T("Fecha desconocida");
             var local = Backup.CreatedUtc.ToLocalTime();
             return $"{char.ToUpper(GameCardViewModel.Relative(local)[0])}{GameCardViewModel.Relative(local)[1..]} · {local:g}";
         }
     }
 
-    public string DetailText => (string.IsNullOrEmpty(Backup.Machine) ? "Subida desde un PC desconocido" : $"Subida desde {Backup.Machine}")
-                                + (IsLatest ? " · es la que usa la sincronización" : "");
+    public string DetailText => (string.IsNullOrEmpty(Backup.Machine) ? L.T("Subida desde un PC desconocido") : L.T($"Subida desde {Backup.Machine}"))
+                                + (IsLatest ? L.T(" · es la que usa la sincronización") : "");
 }
 
 /// <summary>Ventana «Versiones anteriores» de un juego: elige la copia que se restaurará.</summary>
@@ -33,7 +34,7 @@ public sealed partial class VersionsViewModel
     }
 
     public string GameName { get; }
-    public string Heading => $"Versiones de «{GameName}»";
+    public string Heading => L.T($"Versiones de «{GameName}»");
     public IReadOnlyList<VersionItem> Versions { get; }
 
     /// <summary>Se dispara para cerrar la ventana con la copia elegida (o null).</summary>

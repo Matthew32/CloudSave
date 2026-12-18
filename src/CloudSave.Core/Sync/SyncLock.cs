@@ -1,7 +1,8 @@
+using CloudSave.Core.Localization;
 namespace CloudSave.Core.Sync;
 
 /// <summary>Otro proceso (la interfaz o el servicio) está sincronizando ahora mismo.</summary>
-public sealed class SyncBusyException() : Exception("Otro proceso de CloudSave está sincronizando; se reintentará.");
+public sealed class SyncBusyException() : Exception(L.T("Otro proceso de CloudSave está sincronizando; se reintentará."));
 
 /// <summary>
 /// Bloqueo entre procesos basado en un archivo abierto en exclusiva. Evita que la

@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using CloudSave.Desktop.ViewModels;
 using CloudSave.Desktop.Views;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.Services;
 
@@ -86,9 +87,9 @@ public sealed class DialogService : IDialogService
     }
 
     public async Task<bool> ConfirmAsync(string title, string message) =>
-        await ChooseAsync(title, message, "No", "Sí") == 1;
+        await ChooseAsync(title, message, L.T("No"), L.T("Sí")) == 1;
 
-    public Task ShowMessageAsync(string title, string message) => ChooseAsync(title, message, "Aceptar");
+    public Task ShowMessageAsync(string title, string message) => ChooseAsync(title, message, L.T("Aceptar"));
 
     public async Task<string?> PickFolderAsync(string title, string? startPath = null)
     {

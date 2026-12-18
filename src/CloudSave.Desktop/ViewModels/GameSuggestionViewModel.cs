@@ -1,6 +1,7 @@
 using Avalonia.Media.Imaging;
 using CloudSave.Core.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.ViewModels;
 
@@ -9,7 +10,7 @@ public partial class GameSuggestionViewModel(GameSuggestion suggestion) : Observ
 {
     public GameSuggestion Suggestion { get; } = suggestion;
     public string Name => Suggestion.Name;
-    public string YearText => Suggestion.Year is { } y ? y.ToString() : "Sin fecha";
+    public string YearText => Suggestion.Year is { } y ? y.ToString() : L.T("Sin fecha");
 
     [ObservableProperty]
     private Bitmap? _thumb;

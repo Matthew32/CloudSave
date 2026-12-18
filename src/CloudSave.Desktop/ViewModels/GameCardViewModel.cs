@@ -3,6 +3,7 @@ using CloudSave.Core.Models;
 using CloudSave.Core.Services;
 using CloudSave.Core.Sync;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.ViewModels;
 
@@ -62,20 +63,20 @@ public partial class GameCardViewModel : ObservableObject
 
     public string BadgeText => State switch
     {
-        CardState.Synced => "Sincronizado",
-        CardState.Conflict => "Conflicto",
-        CardState.Error => "Error",
-        _ => "Sin subir",
+        CardState.Synced => L.T("Sincronizado"),
+        CardState.Conflict => L.T("Conflicto"),
+        CardState.Error => L.T("Error"),
+        _ => L.T("Sin subir"),
     };
 
     /// <summary>Línea corta bajo el nombre.</summary>
     public string StatusLine => State switch
     {
-        CardState.Conflict => "Elige qué versión conservar",
-        CardState.Error => "No se pudo sincronizar",
-        CardState.Synced when LastSync is { } t => "Sincronizado " + Relative(t),
-        CardState.Synced => "Sincronizado",
-        _ => "Aún no se ha subido",
+        CardState.Conflict => L.T("Elige qué versión conservar"),
+        CardState.Error => L.T("No se pudo sincronizar"),
+        CardState.Synced when LastSync is { } t => L.T($"Sincronizado {Relative(t)}"),
+        CardState.Synced => L.T("Sincronizado"),
+        _ => L.T("Aún no se ha subido"),
     };
 
     /// <summary>Texto del tooltip, con el mensaje completo.</summary>
@@ -86,10 +87,10 @@ public partial class GameCardViewModel : ObservableObject
             var lines = new List<string>();
             if (Status != null)
             {
-                var who = Status.Source == "worker" ? "servicio" : "aplicación";
+                var who = Status.Source == "worker" ? L.T("servicio") : L.T("aplicación");
                 lines.Add($"{Status.Message} ({who}, {Status.AtUtc.ToLocalTime():g})");
             }
-            if (!string.IsNullOrEmpty(PathSave)) lines.Add("Partidas: " + PathSave);
+            if (!string.IsNullOrEmpty(PathSave)) lines.Add(L.T($"Partidas: {PathSave}"));
             return string.Join("\n", lines);
         }
     }
@@ -122,10 +123,10 @@ public partial class GameCardViewModel : ObservableObject
     public static string Relative(DateTime local)
     {
         var diff = DateTime.Now - local;
-        if (diff < TimeSpan.FromMinutes(1)) return "ahora mismo";
-        if (diff < TimeSpan.FromHours(1)) return $"hace {(int)diff.TotalMinutes} min";
-        if (diff < TimeSpan.FromDays(1)) return $"hace {(int)diff.TotalHours} h";
-        if (diff < TimeSpan.FromDays(7)) return $"hace {(int)diff.TotalDays} d";
+        if (diff < TimeSpan.FromMinutes(1)) return L.T("ahora mismo");
+        if (diff < TimeSpan.FromHours(1)) return L.T($"hace {(int)diff.TotalMinutes} min");
+        if (diff < TimeSpan.FromDays(1)) return L.T($"hace {(int)diff.TotalHours} h");
+        if (diff < TimeSpan.FromDays(7)) return L.T($"hace {(int)diff.TotalDays} d");
         return local.ToString("d");
     }
 }

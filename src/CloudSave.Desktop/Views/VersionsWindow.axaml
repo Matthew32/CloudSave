@@ -1,9 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:CloudSave.Desktop.Localization"
         xmlns:vm="using:CloudSave.Desktop.ViewModels"
         x:Class="CloudSave.Desktop.Views.VersionsWindow"
         x:DataType="vm:VersionsViewModel"
-        Title="Versiones anteriores · CloudSave"
+        Title="{l:T 'Versiones anteriores · CloudSave'}"
         Icon="/Assets/cloudSave.ico"
         Width="600" Height="520" MinHeight="320"
         WindowStartupLocation="CenterOwner"
@@ -13,11 +14,11 @@
     <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,16">
       <TextBlock Classes="pageTitle" FontSize="20" Text="{Binding Heading}" />
       <TextBlock Classes="muted" TextWrapping="Wrap"
-                 Text="Copias guardadas en tu Google Drive. Al restaurar una, las partidas que tienes ahora en este PC se guardan antes en una copia local, y la elegida pasa a ser la más reciente en todos tus PCs." />
+                 Text="{l:T 'Copias guardadas en tu Google Drive. Al restaurar una, las partidas que tienes ahora en este PC se guardan antes en una copia local, y la elegida pasa a ser la más reciente en todos tus PCs.'}" />
     </StackPanel>
 
     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-      <Button Content="Cerrar" Command="{Binding CancelCommand}" />
+      <Button Content="{l:T 'Cerrar'}" Command="{Binding CancelCommand}" />
     </StackPanel>
 
     <ScrollViewer>
@@ -27,7 +28,7 @@
             <Border Classes="panel" Margin="0,0,0,8">
               <DockPanel>
                 <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
-                        Content="Restaurar" Classes.accent="{Binding !IsLatest}"
+                        Content="{l:T 'Restaurar'}" Classes.accent="{Binding !IsLatest}"
                         Command="{Binding $parent[ItemsControl].((vm:VersionsViewModel)DataContext).RestoreCommand}"
                         CommandParameter="{Binding}" />
                 <StackPanel Spacing="2" VerticalAlignment="Center">

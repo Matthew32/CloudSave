@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls.Notifications;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using CloudSave.Core.Localization;
 using CloudSave.Core.Configuration;
 using CloudSave.Core.SaveLocations;
 using CloudSave.Core.Services;
@@ -46,6 +47,7 @@ public partial class MainWindowViewModel : ObservableObject
         _status = status;
         _ui = ui;
         _themeIndex = ui.Theme;
+        _languageIndex = Array.IndexOf(LanguageCodes, ui.Language) is var i and >= 0 ? i : 0;
         _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
@@ -62,7 +64,7 @@ public partial class MainWindowViewModel : ObservableObject
     public bool IsListPage => SelectedPage == 1;
     public bool IsSettingsPage => SelectedPage == 2;
     public bool ShowSearch => SelectedPage != 2;
-    public string PageTitle => SelectedPage switch { 0 => "Biblioteca", 1 => "Lista", _ => "Ajustes" };
+    public string PageTitle => SelectedPage switch { 0 => L.T("Biblioteca"), 1 => L.T("Lista"), _ => L.T("Ajustes") };
 
     [RelayCommand]
     private void GoToSettings() => SelectedPage = 2;
@@ -104,13 +106,13 @@ public partial class MainWindowViewModel : ObservableObject
 
     private void UpdateSummary()
     {
-        var parts = new List<string> { _all.Count == 1 ? "1 juego" : $"{_all.Count} juegos" };
+        var parts = new List<string> { _all.Count == 1 ? L.T("1 juego") : L.T($"{_all.Count} juegos") };
         var conflicts = _all.Count(g => g.IsConflict);
         var errors = _all.Count(g => g.IsError);
         var pending = _all.Count(g => g.IsNotUploaded);
-        if (conflicts > 0) parts.Add(conflicts == 1 ? "1 conflicto" : $"{conflicts} conflictos");
-        if (errors > 0) parts.Add(errors == 1 ? "1 con error" : $"{errors} con error");
-        if (pending > 0) parts.Add($"{pending} sin subir");
+        if (conflicts > 0) parts.Add(conflicts == 1 ? L.T("1 conflicto") : L.T($"{conflicts} conflictos"));
+        if (errors > 0) parts.Add(errors == 1 ? L.T("1 con error") : L.T($"{errors} con error"));
+        if (pending > 0) parts.Add(L.T($"{pending} sin subir"));
         Summary = string.Join(" · ", parts);
     }
 
@@ -127,7 +129,7 @@ public partial class MainWindowViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(DriveStatusText))]
     private bool _isDriveConnected;
 
-    public string DriveStatusText => IsDriveConnected ? "Google Drive conectado" : "Google Drive desconectado";
+    public string DriveStatusText => IsDriveConnected ? L.T("Google Drive conectado") : L.T("Google Drive desconectado");
 
     [ObservableProperty]
     private string _busyText = "";
@@ -141,10 +143,10 @@ public partial class MainWindowViewModel : ObservableObject
     private DateTime? _workerLastSeen;
 
     public string WorkerStatusText => IsWorkerAlive
-        ? "Servicio en segundo plano activo"
+        ? L.T("Servicio en segundo plano activo")
         : WorkerLastSeen is { } t
-            ? $"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})"
-            : IsBackgroundEnabled ? "Servicio en segundo plano arrancando…" : "Segundo plano desactivado";
+            ? L.T($"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})")
+            : IsBackgroundEnabled ? L.T("Servicio en segundo plano arrancando…") : L.T("Segundo plano desactivado");
 
     public string AppVersion => "CloudSave " + UpdateService.CurrentVersion;
 
@@ -158,7 +160,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public bool HasUpdate => AvailableUpdate != null;
     public string UpdateText => AvailableUpdate is { } u
-        ? $"Hay una versión nueva de CloudSave: la {u.Version} (tienes la {UpdateService.CurrentVersion})."
+        ? L.T($"Hay una versión nueva de CloudSave: la {u.Version} (tienes la {UpdateService.CurrentVersion}).")
         : "";
 
     [ObservableProperty]
@@ -189,7 +191,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            _dialogs.Notify("Versión nueva", $"No se ha podido abrir el navegador. Descárgala desde:\n{url}", NotificationType.Warning);
+            _dialogs.Notify(L.T("Versión nueva"), L.T($"No se ha podido abrir el navegador. Descárgala desde:\n{url}"), NotificationType.Warning);
         }
     }
 
@@ -204,17 +206,32 @@ public partial class MainWindowViewModel : ObservableObject
     public string DatabaseFile => AppPaths.DatabaseFile;
     public string BackupsFolder => Path.Combine(AppPaths.DataDir, "backups");
     public string SyncPolicy =>
-        $"Se guardan las {_options.Sync.KeepVersions} últimas copias de cada juego en Drive y " +
-        $"{_options.Sync.KeepLocalBackups} copias locales antes de cada restauración.";
+        L.T($"Se guardan las {_options.Sync.KeepVersions} últimas copias de cada juego en Drive y {_options.Sync.KeepLocalBackups} copias locales antes de cada restauración.");
     public string WorkerPolicy =>
-        $"Sube las partidas {_options.Worker.QuietSeconds} s después del último cambio y revisa todos los juegos cada {_options.Worker.IntervalMinutes} min.";
+        L.T($"Sube las partidas {_options.Worker.QuietSeconds} s después del último cambio y revisa todos los juegos cada {_options.Worker.IntervalMinutes} min.");
 
     // ---------------------------------------------------------------- Tema
 
-    public string[] ThemeOptions { get; } = { "Según el sistema", "Claro", "Oscuro" };
+    public string[] ThemeOptions { get; } = { L.T("Según el sistema"), L.T("Claro"), L.T("Oscuro") };
 
     [ObservableProperty]
     private int _themeIndex;
+
+    // ---------------------------------------------------------------- Idioma
+
+    private static readonly string[] LanguageCodes = { "", L.Spanish, L.English };
+    public string[] LanguageOptions { get; } = { L.T("Según el sistema"), "Español", "English" };
+
+    [ObservableProperty]
+    private int _languageIndex;
+
+    partial void OnLanguageIndexChanged(int value)
+    {
+        if (value < 0 || value >= LanguageCodes.Length) return;
+        _ui.Language = LanguageCodes[value];
+        _ui.Save();
+        _dialogs.Notify(L.T("Idioma"), L.T("Se aplicará la próxima vez que abras CloudSave."));
+    }
 
     partial void OnThemeIndexChanged(int value)
     {
@@ -233,7 +250,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
-        await RunAsync("Cargando…", async () =>
+        await RunAsync(L.T("Cargando…"), async () =>
         {
             await _games.InitializeAsync();
             // Sin llamadas de red al arrancar: solo se mira si hay sesión y carpeta guardadas
@@ -249,7 +266,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            _dialogs.Notify("Servicio en segundo plano", e.Message, NotificationType.Warning);
+            _dialogs.Notify(L.T("Servicio en segundo plano"), e.Message, NotificationType.Warning);
         }
         RefreshStatuses();
 
@@ -309,7 +326,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        await RunAsync("Actualizando…", LoadGamesAsync);
+        await RunAsync(L.T("Actualizando…"), LoadGamesAsync);
         _ = LoadDriveOnlyGamesAsync();
     }
 
@@ -319,8 +336,8 @@ public partial class MainWindowViewModel : ObservableObject
     public ObservableCollection<DriveGameViewModel> DriveOnlyGames { get; } = new();
     public bool HasDriveOnlyGames => DriveOnlyGames.Count > 0;
     public string DriveOnlyText => DriveOnlyGames.Count == 1
-        ? "Tienes un juego en Google Drive que no está en este PC. Añádelo para descargar sus partidas:"
-        : $"Tienes {DriveOnlyGames.Count} juegos en Google Drive que no están en este PC. Añádelos para descargar sus partidas:";
+        ? L.T("Tienes un juego en Google Drive que no está en este PC. Añádelo para descargar sus partidas:")
+        : L.T($"Tienes {DriveOnlyGames.Count} juegos en Google Drive que no están en este PC. Añádelos para descargar sus partidas:");
 
     private int _driveOnlyLoad;
 
@@ -367,7 +384,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             IsDriveConnected = true; // añadir un juego conecta con Drive
             await RefreshAsync();
-            _dialogs.Notify("Juego añadido", "Ya puedes sincronizar sus partidas.", NotificationType.Success);
+            _dialogs.Notify(L.T("Juego añadido"), L.T("Ya puedes sincronizar sus partidas."), NotificationType.Success);
         }
     }
 
@@ -385,7 +402,7 @@ public partial class MainWindowViewModel : ObservableObject
     private bool CanConnect() => !IsBusy && !IsDriveConnected;
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
-    private Task ConnectDriveAsync() => RunAsync("Conectando con Google Drive (revisa el navegador)…", SignInAsync);
+    private Task ConnectDriveAsync() => RunAsync(L.T("Conectando con Google Drive (revisa el navegador)…"), SignInAsync);
 
     /// <summary>
     /// Abre el navegador para elegir cuenta. Si es otra distinta de aquella en la que están
@@ -417,7 +434,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception)
         {
-            _dialogs.Notify("No se pudo abrir el navegador", "Usa «Copiar enlace» y pégalo en tu navegador.",
+            _dialogs.Notify(L.T("No se pudo abrir el navegador"), L.T("Usa «Copiar enlace» y pégalo en tu navegador."),
                 NotificationType.Warning);
         }
     }
@@ -427,7 +444,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (LoginUrl == null) return;
         await _dialogs.CopyToClipboardAsync(LoginUrl);
-        _dialogs.Notify("Enlace copiado", "Pégalo en tu navegador para iniciar sesión.", NotificationType.Success);
+        _dialogs.Notify(L.T("Enlace copiado"), L.T("Pégalo en tu navegador para iniciar sesión."), NotificationType.Success);
     }
 
     private async Task SignInCoreAsync()
@@ -442,26 +459,27 @@ public partial class MainWindowViewModel : ObservableObject
             }
             catch (OperationCanceledException)
             {
-                throw new CloudSaveException("No se completó el inicio de sesión en el navegador. Vuelve a pulsar «Conectar».");
+                throw new CloudSaveException(L.T("No se completó el inicio de sesión en el navegador. Vuelve a pulsar «Conectar»."));
             }
             catch (Google.Apis.Auth.OAuth2.Responses.TokenResponseException e)
             {
                 throw new CloudSaveException(e.Error?.Error == "access_denied"
-                    ? "No se dio permiso a CloudSave en Google. Vuelve a pulsar «Conectar» y acepta el permiso."
-                    : $"Google rechazó el inicio de sesión: {e.Error?.ErrorDescription ?? e.Message}");
+                    ? L.T("No se dio permiso a CloudSave en Google. Vuelve a pulsar «Conectar» y acepta el permiso.")
+                    : L.T($"Google rechazó el inicio de sesión: {e.Error?.ErrorDescription ?? e.Message}"));
             }
         }
 
         if (check.IsOtherAccount)
         {
-            var games = check.GameCount == 1 ? "Tu juego tiene" : $"Tus {check.GameCount} juegos tienen";
-            var choice = await _dialogs.ChooseAsync("Otra cuenta de Google",
-                $"{games} las partidas en la cuenta {check.PreviousAccount!.Email}, pero has entrado con " +
-                $"{check.Account.Email}.\n\n" +
-                "Si sigues, las partidas se guardarán a partir de ahora en la nueva cuenta (las de la otra no se " +
-                "borran). Si en la nueva ya había partidas de CloudSave con el mismo nombre de juego, se te " +
-                "preguntará cuáles conservar al sincronizar.",
-                "Cancelar", $"Usar {check.Account.Email}");
+            var previous = check.PreviousAccount!.Email;
+            var current = check.Account.Email;
+            var message = check.GameCount == 1
+                ? L.T($"Tu juego tiene las partidas en la cuenta {previous}, pero has entrado con {current}.")
+                : L.T($"Tus {check.GameCount} juegos tienen las partidas en la cuenta {previous}, pero has entrado con {current}.");
+            var choice = await _dialogs.ChooseAsync(L.T("Otra cuenta de Google"),
+                message + "\n\n" +
+                L.T("Si sigues, las partidas se guardarán a partir de ahora en la nueva cuenta (las de la otra no se borran). Si en la nueva ya había partidas de CloudSave con el mismo nombre de juego, se te preguntará cuáles conservar al sincronizar."),
+                L.T("Cancelar"), L.T($"Usar {current}"));
             if (choice != 1)
             {
                 await _games.DisconnectAsync();
@@ -473,7 +491,7 @@ public partial class MainWindowViewModel : ObservableObject
         Account = check.Account;
         IsDriveConnected = true;
         IsSessionExpired = false;
-        _dialogs.Notify("Google Drive", $"Conectado como {check.Account.Email}.", NotificationType.Success);
+        _dialogs.Notify("Google Drive", L.T($"Conectado como {check.Account.Email}."), NotificationType.Success);
         if (check.IsOtherAccount)
             await LoadGamesAsync();
         _ = LoadDriveOnlyGamesAsync();
@@ -484,14 +502,14 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
     private async Task DisconnectDriveAsync()
     {
-        if (!await _dialogs.ConfirmAsync("Cerrar sesión de Google Drive",
-                "El servicio en segundo plano también dejará de sincronizar hasta que vuelvas a conectar."))
+        if (!await _dialogs.ConfirmAsync(L.T("Cerrar sesión de Google Drive"),
+                L.T("El servicio en segundo plano también dejará de sincronizar hasta que vuelvas a conectar.")))
             return;
-        await RunAsync("Cerrando sesión…", async () =>
+        await RunAsync(L.T("Cerrando sesión…"), async () =>
         {
             await _games.DisconnectAsync();
             IsDriveConnected = false;
-            _dialogs.Notify("Google Drive", "Sesión cerrada.");
+            _dialogs.Notify("Google Drive", L.T("Sesión cerrada."));
         });
     }
 
@@ -499,10 +517,10 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task SwitchAccountAsync()
     {
         var current = Account?.Email is { Length: > 0 } email ? $" ({email})" : "";
-        if (!await _dialogs.ConfirmAsync("Cambiar de cuenta",
-                $"Se cerrará la sesión actual{current} y se abrirá el navegador para que elijas otra cuenta de Google."))
+        if (!await _dialogs.ConfirmAsync(L.T("Cambiar de cuenta"),
+                L.T($"Se cerrará la sesión actual{current} y se abrirá el navegador para que elijas otra cuenta de Google.")))
             return;
-        await RunAsync("Cambiando de cuenta (revisa el navegador)…", async () =>
+        await RunAsync(L.T("Cambiando de cuenta (revisa el navegador)…"), async () =>
         {
             await _games.DisconnectAsync();
             IsDriveConnected = false;
@@ -566,15 +584,15 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     public string GoogleKeysText => DescribeKeys(_options.Google.Source,
-        "Sin claves: no se puede sincronizar");
+        L.T("Sin claves: no se puede sincronizar"));
     public string IgdbKeysText => DescribeKeys(_options.Igdb.Source,
-        "Sin claves: no se descargarán portadas");
+        L.T("Sin claves: no se descargarán portadas"));
 
     private static string DescribeKeys(KeySource source, string none) => source switch
     {
-        KeySource.Bundled => "Las que vienen con CloudSave",
-        KeySource.User => "Las tuyas",
-        KeySource.Environment => "Variables de entorno CLOUDSAVE_…",
+        KeySource.Bundled => L.T("Las que vienen con CloudSave"),
+        KeySource.User => L.T("Las tuyas"),
+        KeySource.Environment => L.T("Variables de entorno CLOUDSAVE_…"),
         _ => none,
     };
 
@@ -588,7 +606,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (InvalidDataException e)
         {
-            await _dialogs.ShowMessageAsync("No se puede leer la configuración", e.Message);
+            await _dialogs.ShowMessageAsync(L.T("No se puede leer la configuración"), e.Message);
             return;
         }
         if (!await _dialogs.ShowKeysEditorAsync(editor))
@@ -603,17 +621,17 @@ public partial class MainWindowViewModel : ObservableObject
         // La sesión de Google pertenece a las claves anteriores: hay que volver a entrar
         if (editor.GoogleChanged && IsDriveConnected)
         {
-            await RunAsync("Cerrando la sesión anterior…", async () =>
+            await RunAsync(L.T("Cerrando la sesión anterior…"), async () =>
             {
                 await _games.DisconnectAsync();
                 IsDriveConnected = false;
             });
-            _dialogs.Notify("Claves de Google cambiadas", "Vuelve a pulsar «Conectar Drive» para entrar con las nuevas.",
+            _dialogs.Notify(L.T("Claves de Google cambiadas"), L.T("Vuelve a pulsar «Conectar Drive» para entrar con las nuevas."),
                 NotificationType.Warning);
         }
         else
         {
-            _dialogs.Notify("Claves guardadas", "CloudSave ya usa las nuevas claves.", NotificationType.Success);
+            _dialogs.Notify(L.T("Claves guardadas"), L.T("CloudSave ya usa las nuevas claves."), NotificationType.Success);
         }
 
         if (editor.IgdbChanged)
@@ -633,8 +651,8 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception)
         {
-            _dialogs.Notify("Servicio en segundo plano",
-                "No se pudo reiniciar: desactívalo y actívalo en Ajustes para que use las nuevas claves.",
+            _dialogs.Notify(L.T("Servicio en segundo plano"),
+                L.T("No se pudo reiniciar: desactívalo y actívalo en Ajustes para que use las nuevas claves."),
                 NotificationType.Warning);
         }
     }
@@ -667,13 +685,13 @@ public partial class MainWindowViewModel : ObservableObject
         {
             if (enable) await _background.EnableAsync();
             else await _background.DisableAsync();
-            _dialogs.Notify("Segundo plano", enable
-                ? "CloudSave sincronizará tus partidas aunque cierres esta ventana, también al iniciar sesión."
-                : "Desactivado: solo se sincroniza con CloudSave abierto.", NotificationType.Success);
+            _dialogs.Notify(L.T("Segundo plano"), enable
+                ? L.T("CloudSave sincronizará tus partidas aunque cierres esta ventana, también al iniciar sesión.")
+                : L.T("Desactivado: solo se sincroniza con CloudSave abierto."), NotificationType.Success);
         }
         catch (Exception e)
         {
-            await _dialogs.ShowMessageAsync(enable ? "No se pudo activar" : "No se pudo desactivar", e.Message);
+            await _dialogs.ShowMessageAsync(enable ? L.T("No se pudo activar") : L.T("No se pudo desactivar"), e.Message);
         }
         finally
         {
@@ -693,11 +711,11 @@ public partial class MainWindowViewModel : ObservableObject
     {
         var uploaded = 0; var downloaded = 0; var skipped = 0;
         var errors = new List<string>();
-        await RunAsync("Sincronizando…", async () =>
+        await RunAsync(L.T("Sincronizando…"), async () =>
         {
             foreach (var card in _all.ToList())
             {
-                BusyText = $"Sincronizando {card.Name}…";
+                BusyText = L.T($"Sincronizando {card.Name}…");
                 card.IsSyncing = true;
                 try
                 {
@@ -723,32 +741,32 @@ public partial class MainWindowViewModel : ObservableObject
         });
 
         var summary = uploaded + downloaded == 0 && skipped == 0 && errors.Count == 0
-            ? "Todo estaba al día."
-            : $"{uploaded} subido(s), {downloaded} descargado(s)" + (skipped > 0 ? $", {skipped} conflicto(s) pendiente(s)" : "");
+            ? L.T("Todo estaba al día.")
+            : L.T($"{uploaded} subido(s), {downloaded} descargado(s)") + (skipped > 0 ? L.T($", {skipped} conflicto(s) pendiente(s)") : "");
         if (errors.Count == 0)
-            _dialogs.Notify("Sincronización terminada", summary, skipped > 0 ? NotificationType.Warning : NotificationType.Success);
+            _dialogs.Notify(L.T("Sincronización terminada"), summary, skipped > 0 ? NotificationType.Warning : NotificationType.Success);
         else
-            await _dialogs.ShowMessageAsync("Sincronización con errores", summary + "\n\n" + string.Join("\n", errors));
+            await _dialogs.ShowMessageAsync(L.T("Sincronización con errores"), summary + "\n\n" + string.Join("\n", errors));
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task SyncAsync(GameCardViewModel? card) =>
-        RunSyncAsync(card, "Sincronizando…", id => _sync.SyncAsync(id, ResolveConflictAsync));
+        RunSyncAsync(card, L.T("Sincronizando…"), id => _sync.SyncAsync(id, ResolveConflictAsync));
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private Task ForceUploadAsync(GameCardViewModel? card) =>
-        RunSyncAsync(card, "Subiendo partidas…", id => _sync.ForceUploadAsync(id));
+        RunSyncAsync(card, L.T("Subiendo partidas…"), id => _sync.ForceUploadAsync(id));
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ForceDownloadAsync(GameCardViewModel? card)
     {
         card ??= SelectedGame;
         if (card == null) return;
-        if (!await _dialogs.ConfirmAsync("Restaurar desde la nube",
-                $"¿Sustituir las partidas de «{card.Name}» en este equipo por la última copia de la nube?\n\n" +
-                "Antes se guarda una copia de las actuales."))
+        if (!await _dialogs.ConfirmAsync(L.T("Restaurar desde la nube"),
+                L.T($"¿Sustituir las partidas de «{card.Name}» en este equipo por la última copia de la nube?") + "\n\n" +
+                L.T("Antes se guarda una copia de las actuales.")))
             return;
-        await RunSyncAsync(card, "Descargando partidas…", id => _sync.ForceDownloadAsync(id));
+        await RunSyncAsync(card, L.T("Descargando partidas…"), id => _sync.ForceDownloadAsync(id));
     }
 
     private async Task RunSyncAsync(GameCardViewModel? card, string message, Func<long, Task<SyncReport>> action)
@@ -779,38 +797,37 @@ public partial class MainWindowViewModel : ObservableObject
         card ??= SelectedGame;
         if (card == null) return;
         IReadOnlyList<RemoteBackup>? versions = null;
-        await RunAsync($"{card.Name}: buscando copias en la nube…", async () => versions = await _sync.ListVersionsAsync(card.Id));
+        await RunAsync(L.T($"{card.Name}: buscando copias en la nube…"), async () => versions = await _sync.ListVersionsAsync(card.Id));
         if (versions == null) return; // error (ya mostrado)
         if (versions.Count == 0)
         {
-            await _dialogs.ShowMessageAsync("Versiones anteriores", $"Todavía no hay copias de «{card.Name}» en la nube.");
+            await _dialogs.ShowMessageAsync(L.T("Versiones anteriores"), L.T($"Todavía no hay copias de «{card.Name}» en la nube."));
             return;
         }
 
         var chosen = await _dialogs.ShowVersionsAsync(new VersionsViewModel(card.Name, versions));
         if (chosen == null) return;
-        if (!await _dialogs.ConfirmAsync("Restaurar versión",
-                $"¿Sustituir las partidas de «{card.Name}» en este PC por la copia de {chosen.WhenText.ToLowerInvariant()}?\n\n" +
-                "Antes se guarda una copia de las actuales." +
-                (chosen.IsLatest ? "" : " La elegida se subirá como la más reciente, para que tus otros PCs también la usen.")))
+        if (!await _dialogs.ConfirmAsync(L.T("Restaurar versión"),
+                L.T($"¿Sustituir las partidas de «{card.Name}» en este PC por la copia de {chosen.WhenText.ToLowerInvariant()}?") + "\n\n" +
+                L.T("Antes se guarda una copia de las actuales.") +
+                (chosen.IsLatest ? "" : L.T(" La elegida se subirá como la más reciente, para que tus otros PCs también la usen."))))
             return;
-        await RunSyncAsync(card, "Restaurando la versión…", id => _sync.RestoreVersionAsync(id, chosen.Backup.Id));
+        await RunSyncAsync(card, L.T("Restaurando la versión…"), id => _sync.RestoreVersionAsync(id, chosen.Backup.Id));
     }
 
     private async Task<ConflictChoice> ResolveConflictAsync(SyncConflict conflict)
     {
         var remote = conflict.Remote;
         var when = remote.CreatedUtc == DateTime.MinValue ? "" : $" {GameCardViewModel.Relative(remote.CreatedUtc.ToLocalTime())}";
-        var from = string.IsNullOrEmpty(remote.Machine) ? "" : $" desde {remote.Machine}";
+        var from = string.IsNullOrEmpty(remote.Machine) ? "" : L.T($" desde {remote.Machine}");
         var why = conflict.HasHistory
-            ? "Las partidas han cambiado en este equipo y también en la nube."
-            : "Es la primera sincronización en este equipo y las partidas no coinciden con las de la nube.";
+            ? L.T("Las partidas han cambiado en este equipo y también en la nube.")
+            : L.T("Es la primera sincronización en este equipo y las partidas no coinciden con las de la nube.");
 
-        var choice = await _dialogs.ChooseAsync($"Conflicto en «{conflict.GameName}»",
-            $"{why}\n\nEn la nube: subidas{from}{when}.\nEn este equipo: {conflict.LocalPath}\n\n" +
-            "La versión que no elijas no se pierde: queda como copia anterior en la nube " +
-            "o como copia de seguridad local.",
-            "Ahora no", "Usar la de la nube", "Subir la de este equipo");
+        var choice = await _dialogs.ChooseAsync(L.T($"Conflicto en «{conflict.GameName}»"),
+            why + "\n\n" + L.T($"En la nube: subidas{from}{when}.") + "\n" + L.T($"En este equipo: {conflict.LocalPath}") + "\n\n" +
+            L.T("La versión que no elijas no se pierde: queda como copia anterior en la nube o como copia de seguridad local."),
+            L.T("Ahora no"), L.T("Usar la de la nube"), L.T("Subir la de este equipo"));
 
         return choice switch
         {
@@ -831,7 +848,7 @@ public partial class MainWindowViewModel : ObservableObject
         if (Directory.Exists(path))
             OpenFolder(path);
         else
-            _dialogs.Notify(card.Name, $"La carpeta no existe en este equipo:\n{path}", NotificationType.Warning);
+            _dialogs.Notify(card.Name, L.T($"La carpeta no existe en este equipo:\n{path}"), NotificationType.Warning);
     }
 
     [RelayCommand]
@@ -851,18 +868,18 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task ResetAllAsync()
     {
-        if (!await _dialogs.ConfirmAsync("¿Borrar todos los datos?",
-                "Se borrará la lista de juegos de este equipo. Esta acción no se puede deshacer."))
+        if (!await _dialogs.ConfirmAsync(L.T("¿Borrar todos los datos?"),
+                L.T("Se borrará la lista de juegos de este equipo. Esta acción no se puede deshacer.")))
             return;
-        var alsoDrive = await _dialogs.ConfirmAsync("¿Borrar también Google Drive?",
-            "¿Quieres borrar también la carpeta de CloudSave en Google Drive, con todas las partidas subidas?");
+        var alsoDrive = await _dialogs.ConfirmAsync(L.T("¿Borrar también Google Drive?"),
+            L.T("¿Quieres borrar también la carpeta de CloudSave en Google Drive, con todas las partidas subidas?"));
 
-        await RunAsync("Borrando datos…", async () =>
+        await RunAsync(L.T("Borrando datos…"), async () =>
         {
             await _games.ResetAllAsync(alsoDrive);
             _status.Clear();
             await LoadGamesAsync();
-            _dialogs.Notify("Datos borrados", alsoDrive ? "También se ha borrado la carpeta de Drive." : "Drive no se ha tocado.");
+            _dialogs.Notify(L.T("Datos borrados"), alsoDrive ? L.T("También se ha borrado la carpeta de Drive.") : L.T("Drive no se ha tocado."));
         });
     }
 
@@ -876,7 +893,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (SyncBusyException)
         {
-            _dialogs.Notify("Un momento", "El servicio en segundo plano está sincronizando. Inténtalo en unos segundos.",
+            _dialogs.Notify(L.T("Un momento"), L.T("El servicio en segundo plano está sincronizando. Inténtalo en unos segundos."),
                 NotificationType.Warning);
         }
         catch (Exception e) when (GoogleDriveService.IsSessionRejected(e) && IsDriveConnected)
@@ -885,11 +902,11 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (CloudSaveException e)
         {
-            await _dialogs.ShowMessageAsync("No se ha podido completar", e.Message);
+            await _dialogs.ShowMessageAsync(L.T("No se ha podido completar"), e.Message);
         }
         catch (Exception e)
         {
-            await _dialogs.ShowMessageAsync("Error", e.ToString());
+            await _dialogs.ShowMessageAsync(L.T("Error"), e.ToString());
         }
         finally
         {

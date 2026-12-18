@@ -3,6 +3,7 @@ using CloudSave.Core.Services;
 using CloudSave.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Desktop.ViewModels;
 
@@ -52,15 +53,15 @@ public partial class GameEditorViewModel : ObservableObject
     public string PathSaveHint => _fromDrive switch
     {
         { SuggestedSavePath: not null } =>
-            "Es la carpeta que usa tu otro PC. Compruébala: el juego puede guardar en otro sitio en este equipo.",
-        not null => "Elige dónde guarda este juego las partidas en este PC.",
-        _ => "Puedes usar ~ para tu carpeta personal. Es la carpeta que se sincroniza.",
+            L.T("Es la carpeta que usa tu otro PC. Compruébala: el juego puede guardar en otro sitio en este equipo."),
+        not null => L.T("Elige dónde guarda este juego las partidas en este PC."),
+        _ => L.T("Puedes usar ~ para tu carpeta personal. Es la carpeta que se sincroniza."),
     };
 
     public bool IsNew => _id == null;
-    public string Title => IsNew ? "Añadir juego · CloudSave" : "Editar juego · CloudSave";
-    public string Heading => _fromDrive != null ? $"Añadir «{_fromDrive.Name}» a este PC"
-        : IsNew ? "Añadir juego" : $"Editar «{_originalName}»";
+    public string Title => IsNew ? L.T("Añadir juego · CloudSave") : L.T("Editar juego · CloudSave");
+    public string Heading => _fromDrive != null ? L.T($"Añadir «{_fromDrive.Name}» a este PC")
+        : IsNew ? L.T("Añadir juego") : L.T($"Editar «{_originalName}»");
     private readonly string _originalName = "";
 
     [ObservableProperty]
@@ -82,10 +83,10 @@ public partial class GameEditorViewModel : ObservableObject
 
     public bool CanSuggest => _covers?.IsConfigured == true;
     public string NameHint => IsFromDrive
-        ? "Es el nombre de su carpeta en Google Drive: así este PC usa las partidas que ya subiste."
+        ? L.T("Es el nombre de su carpeta en Google Drive: así este PC usa las partidas que ya subiste.")
         : CanSuggest
-            ? "Escribe y elige el juego en la lista: así se usa su nombre exacto y su portada."
-            : "Se usa para buscar la portada y nombrar la carpeta en Drive.";
+            ? L.T("Escribe y elige el juego en la lista: así se usa su nombre exacto y su portada.")
+            : L.T("Se usa para buscar la portada y nombrar la carpeta en Drive.");
 
     /// <summary>Lo llama el cuadro de nombre mientras se escribe.</summary>
     public Func<string?, CancellationToken, Task<IEnumerable<object>>> SearchGames { get; }
@@ -146,7 +147,7 @@ public partial class GameEditorViewModel : ObservableObject
                 DetectedText = DetectedPath = null;
                 return;
             }
-            DetectedText = "Buscando dónde guarda las partidas…";
+            DetectedText = L.T("Buscando dónde guarda las partidas…");
             DetectedPath = null;
             var result = await _locations!.FindAsync(name, ct);
             ct.ThrowIfCancellationRequested();
@@ -177,15 +178,17 @@ public partial class GameEditorViewModel : ObservableObject
         {
             _autoFilledPath = shown;
             PathSave = shown;
-            DetectedText = (best.ViaProton ? "Carpeta encontrada en el prefijo de Proton de Steam" : "Carpeta encontrada en este PC")
-                           + " con los datos de PCGamingWiki. Compruébala antes de guardar." + cloud;
+            DetectedText = (best.ViaProton
+                               ? L.T("Carpeta encontrada en el prefijo de Proton de Steam con los datos de PCGamingWiki. Compruébala antes de guardar.")
+                               : L.T("Carpeta encontrada en este PC con los datos de PCGamingWiki. Compruébala antes de guardar."))
+                           + cloud;
         }
         else
         {
             if (PathSave == _autoFilledPath) PathSave = "";
             _autoFilledPath = null;
             DetectedPath = shown;
-            DetectedText = $"Este juego suele guardar en {shown}, pero aún no existe en este PC (¿has jugado ya aquí?)." + cloud;
+            DetectedText = L.T($"Este juego suele guardar en {shown}, pero aún no existe en este PC (¿has jugado ya aquí?).") + cloud;
         }
     }
 
@@ -196,7 +199,7 @@ public partial class GameEditorViewModel : ObservableObject
         PathSave = DetectedPath;
         _autoFilledPath = DetectedPath;
         DetectedPath = null;
-        DetectedText = "Si el juego aún no ha guardado nada, CloudSave descargará aquí las partidas de la nube.";
+        DetectedText = L.T("Si el juego aún no ha guardado nada, CloudSave descargará aquí las partidas de la nube.");
     }
 
     private static string DescribeCloud(IReadOnlyList<string> stores)
@@ -207,8 +210,8 @@ public partial class GameEditorViewModel : ObservableObject
             "steam" => "Steam", "gog" => "GOG", "epic" => "Epic", "origin" => "EA", "uplay" => "Ubisoft Connect",
             _ => char.ToUpperInvariant(s[0]) + s[1..],
         }).ToList();
-        var list = names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " y " + names[^1];
-        return $" Ten en cuenta que en {list} ya tiene nube propia.";
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.SkipLast(1)) + " " + L.T("y") + " " + names[^1];
+        return L.T($" Ten en cuenta que en {list} ya tiene nube propia.");
     }
 
     /// <summary>Con ~ en lugar de la carpeta personal (en Linux), como se suele escribir.</summary>
@@ -256,10 +259,10 @@ public partial class GameEditorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanDelete))]
     private async Task DeleteAsync()
     {
-        if (!await _dialogs.ConfirmAsync("Borrar juego", $"¿Borrar \"{Name}\" de CloudSave?"))
+        if (!await _dialogs.ConfirmAsync(L.T("Borrar juego"), L.T($"¿Borrar \"{Name}\" de CloudSave?")))
             return;
-        var alsoDrive = await _dialogs.ConfirmAsync("Borrar juego",
-            "¿Borrar también su carpeta (y las partidas subidas) de Google Drive?");
+        var alsoDrive = await _dialogs.ConfirmAsync(L.T("Borrar juego"),
+            L.T("¿Borrar también su carpeta (y las partidas subidas) de Google Drive?"));
 
         await RunAsync(async () =>
         {
@@ -274,14 +277,14 @@ public partial class GameEditorViewModel : ObservableObject
     [RelayCommand]
     private async Task BrowsePathAsync()
     {
-        var folder = await _dialogs.PickFolderAsync("Carpeta del juego", Path);
+        var folder = await _dialogs.PickFolderAsync(L.T("Carpeta del juego"), Path);
         if (folder != null) Path = folder;
     }
 
     [RelayCommand]
     private async Task BrowsePathSaveAsync()
     {
-        var folder = await _dialogs.PickFolderAsync("Carpeta de partidas guardadas", PathSave);
+        var folder = await _dialogs.PickFolderAsync(L.T("Carpeta de partidas guardadas"), PathSave);
         if (folder != null) PathSave = folder;
     }
 
@@ -299,7 +302,7 @@ public partial class GameEditorViewModel : ObservableObject
         }
         catch (Exception e)
         {
-            Error = "Error: " + e.Message;
+            Error = L.T($"Error: {e.Message}");
         }
         finally
         {

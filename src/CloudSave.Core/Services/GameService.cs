@@ -4,6 +4,7 @@ using CloudSave.Core.Models;
 using CloudSave.Core.Sync;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using CloudSave.Core.Localization;
 
 namespace CloudSave.Core.Services;
 
@@ -210,7 +211,7 @@ public sealed class GameService
 
         await using var db = _dbFactory();
         if (await NameExistsAsync(db, name, exceptId: null))
-            throw new CloudSaveException($"Ya existe un juego llamado \"{name}\".");
+            throw new CloudSaveException(L.T($"Ya existe un juego llamado \"{name}\"."));
 
         var root = await ConnectAsync(ct);
 
@@ -251,10 +252,10 @@ public sealed class GameService
 
         await using var db = _dbFactory();
         var game = await db.Videogames.Include(g => g.Folder).FirstOrDefaultAsync(g => g.Id == id, ct)
-                   ?? throw new CloudSaveException("El juego ya no existe.");
+                   ?? throw new CloudSaveException(L.T("El juego ya no existe."));
 
         if (await NameExistsAsync(db, name, exceptId: id))
-            throw new CloudSaveException($"Ya existe otro juego llamado \"{name}\".");
+            throw new CloudSaveException(L.T($"Ya existe otro juego llamado \"{name}\"."));
 
         if (game.Folder != null && game.Name != name)
         {
@@ -378,7 +379,7 @@ public sealed class GameService
         name = name?.Trim() ?? "";
         // La carpeta del juego es opcional; la de partidas es la que se sincroniza
         if (name.Length == 0 || string.IsNullOrWhiteSpace(pathSave))
-            throw new CloudSaveException("Faltan el nombre o la carpeta de partidas.");
+            throw new CloudSaveException(L.T("Faltan el nombre o la carpeta de partidas."));
         // Una ruta de otro sistema se puede guardar (se avisa al sincronizar); una de este
         // equipo no puede ser una carpeta general que se vaciaría al descargar
         var expanded = SaveSyncService.ExpandPath(pathSave);
