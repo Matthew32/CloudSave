@@ -31,6 +31,15 @@ public static class UserKeys
         Private.WriteAllText(file, root.ToJsonString(WriteOptions));
     }
 
+    /// <summary>Claves de un appsettings.json ya abierto (p. ej. el incluido en el programa).</summary>
+    internal static (ApiKeys? Google, ApiKeys? Igdb) Parse(Stream json)
+    {
+        var root = JsonNode.Parse(json,
+            documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
+            as JsonObject;
+        return (KeysIn(root, "Google"), KeysIn(root, "Igdb"));
+    }
+
     private static JsonObject? ReadRoot(string file)
     {
         if (!File.Exists(file)) return null;

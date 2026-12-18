@@ -102,3 +102,31 @@ public sealed class SkippableUnixFactAttribute : FactAttribute
         if (OperatingSystem.IsWindows()) Skip = "Solo en Linux/macOS";
     }
 }
+
+public sealed class BundledKeysTests
+{
+    private static string? RepoSettings()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "appsettings.example.json")))
+                return Path.Combine(dir.FullName, "appsettings.json");
+        return null;
+    }
+
+    [Fact]
+    public void BundledKeys_MatchTheRepoSettingsFile()
+    {
+        var file = RepoSettings();
+        var expected = file != null && File.Exists(file)
+            ? Configuration.UserKeys.Read(file)
+            : (null, null);
+
+        Assert.Equal(expected.Item1 != null || expected.Item2 != null, Configuration.BundledKeys.Present);
+        Assert.Equal(expected.Item1, Configuration.BundledKeys.Google);
+        Assert.Equal(expected.Item2, Configuration.BundledKeys.Igdb);
+    }
+
+    [Fact]
+    public void BundledSettings_AreNotCopiedNextToTheProgram() =>
+        Assert.False(File.Exists(Path.Combine(AppContext.BaseDirectory, "appsettings.json")));
+}
