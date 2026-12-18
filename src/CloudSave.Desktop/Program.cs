@@ -1,12 +1,25 @@
 using Avalonia;
+using CloudSave.Worker;
 
 namespace CloudSave.Desktop;
 
 internal static class Program
 {
+    /// <summary>
+    ///   CloudSave                    interfaz
+    ///   CloudSave --worker [--once]  servicio en segundo plano (ver WorkerHost)
+    ///   CloudSave --stop-worker      para el servicio (lo usa el desinstalador de Windows)
+    /// </summary>
     [STAThread]
-    public static void Main(string[] args) =>
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    public static int Main(string[] args)
+    {
+        if (args.Contains("--stop-worker"))
+            return WorkerHost.Stop() ? 0 : 1;
+        if (args.Contains("--worker"))
+            return WorkerHost.RunAsync(args).GetAwaiter().GetResult();
+
+        return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     // También lo usa el diseñador visual de Avalonia
     public static AppBuilder BuildAvaloniaApp() =>

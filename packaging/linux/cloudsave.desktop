@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=CloudSave
+GenericName=Copias de partidas guardadas
+Comment=Sincroniza tus partidas guardadas con Google Drive
+Exec=CloudSave
+Icon=cloudsave
+Terminal=false
+Categories=Utility;
+Keywords=partidas;saves;juegos;games;google drive;backup;
+StartupWMClass=CloudSave

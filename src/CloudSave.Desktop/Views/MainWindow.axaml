@@ -385,14 +385,19 @@
                   <TextBlock Text="{Binding WorkerStatusText}" />
                 </StackPanel>
                 <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding WorkerPolicy}" />
-                <TextBlock Classes="muted" TextWrapping="Wrap"
-                           Text="Para instalarlo (Linux, sin sudo), ejecuta desde la carpeta del proyecto:" />
-                <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" Padding="10,6">
-                  <SelectableTextBlock Text="{Binding InstallCommand}" FontFamily="monospace" />
-                </Border>
-                <TextBlock Classes="muted" Text="Ver su actividad:" />
-                <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" Padding="10,6">
-                  <SelectableTextBlock Text="{Binding LogCommand}" FontFamily="monospace" />
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsBackgroundSupported}">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="Sincronizar en segundo plano" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
+                               Text="Sigue sincronizando con esta ventana cerrada y arranca solo al iniciar sesión." />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsBackgroundEnabled}"
+                                OnContent="Activado" OffContent="Desactivado" Margin="16,0,0,0" />
+                </Grid>
+                <TextBlock Classes="muted" Text="Ver su actividad:" IsVisible="{Binding IsBackgroundEnabled}" />
+                <Border Background="{DynamicResource PlaceholderBrush}" CornerRadius="6" Padding="10,6"
+                        IsVisible="{Binding IsBackgroundEnabled}">
+                  <SelectableTextBlock Text="{Binding WorkerLogHint}" FontFamily="monospace" TextWrapping="Wrap" />
                 </Border>
               </StackPanel>
             </Border>
@@ -434,6 +439,8 @@
                 </Button>
               </Grid>
             </Border>
+
+            <SelectableTextBlock Classes="muted" FontSize="12" Text="{Binding AppVersion}" HorizontalAlignment="Center" />
           </StackPanel>
         </ScrollViewer>
       </Panel>

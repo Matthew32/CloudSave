@@ -25,12 +25,16 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly SaveSyncService _sync;
     private readonly SyncStatusStore _status;
     private readonly UiSettings _ui;
+    private readonly BackgroundSync _background;
     private readonly List<GameCardViewModel> _all = new();
     private DispatcherTimer? _statusTimer;
 
     public MainWindowViewModel(GameService games, CoverService covers, IDialogService dialogs,
-        CloudSaveOptions options, SaveSyncService sync, SyncStatusStore status, UiSettings ui)
+        CloudSaveOptions options, SaveSyncService sync, SyncStatusStore status, UiSettings ui,
+        BackgroundSync? background = null)
     {
+        _background = background ?? BackgroundSync.Create();
+        _isBackgroundEnabled = _background.IsEnabled;
         _games = games;
         _covers = covers;
         _dialogs = dialogs;
@@ -136,7 +140,11 @@ public partial class MainWindowViewModel : ObservableObject
         ? "Servicio en segundo plano activo"
         : WorkerLastSeen is { } t
             ? $"Servicio detenido (visto {GameCardViewModel.Relative(t.ToLocalTime())})"
-            : "Servicio en segundo plano no instalado";
+            : IsBackgroundEnabled ? "Servicio en segundo plano arrancando…" : "Segundo plano desactivado";
+
+    public string AppVersion => "CloudSave " + (typeof(MainWindowViewModel).Assembly
+        .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+        .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion ?? "");
 
     public bool IsGoogleConfigured => _options.Google.IsConfigured;
     public bool ShowSetupBanner => !_options.Google.IsConfigured;
@@ -150,8 +158,6 @@ public partial class MainWindowViewModel : ObservableObject
         $"{_options.Sync.KeepLocalBackups} copias locales antes de cada restauración.";
     public string WorkerPolicy =>
         $"Sube las partidas {_options.Worker.QuietSeconds} s después del último cambio y revisa todos los juegos cada {_options.Worker.IntervalMinutes} min.";
-    public string InstallCommand => "./deploy/linux/install-worker.sh";
-    public string LogCommand => "journalctl --user -u cloudsave -f";
 
     // ---------------------------------------------------------------- Tema
 
@@ -185,6 +191,14 @@ public partial class MainWindowViewModel : ObservableObject
             await LoadGamesAsync();
         });
         _ = LoadAccountAsync();
+        try
+        {
+            await _background.RefreshAsync();
+        }
+        catch (Exception e)
+        {
+            _dialogs.Notify("Servicio en segundo plano", e.Message, NotificationType.Warning);
+        }
         RefreshStatuses();
 
         // El servicio puede sincronizar en cualquier momento: se refleja cada pocos segundos
@@ -484,22 +498,66 @@ public partial class MainWindowViewModel : ObservableObject
         RestartWorker();
     }
 
-    /// <summary>El servicio lee las claves al arrancar: si está en marcha se reinicia (Linux, systemd).</summary>
-    private void RestartWorker()
+    /// <summary>El servicio lee las claves al arrancar: si está en marcha se reinicia.</summary>
+    private async void RestartWorker()
     {
-        if (!OperatingSystem.IsLinux() || !IsWorkerAlive) return;
+        if (!IsWorkerAlive) return;
         try
         {
-            using var p = Process.Start(new ProcessStartInfo("systemctl", "--user try-restart cloudsave.service")
-            {
-                UseShellExecute = false,
-                RedirectStandardError = true,
-            });
+            await _background.RestartAsync();
         }
         catch (Exception)
         {
             _dialogs.Notify("Servicio en segundo plano",
-                "Reinícialo para que use las nuevas claves: systemctl --user restart cloudsave", NotificationType.Warning);
+                "No se pudo reiniciar: desactívalo y actívalo en Ajustes para que use las nuevas claves.",
+                NotificationType.Warning);
+        }
+    }
+
+    // ---------------------------------------------------------------- Segundo plano
+
+    public bool IsBackgroundSupported => _background.IsSupported;
+    public string WorkerLogHint => _background.LogHint;
+
+    private bool _isBackgroundEnabled;
+    private bool _changingBackground;
+
+    /// <summary>Interruptor «Sincronizar en segundo plano».</summary>
+    public bool IsBackgroundEnabled
+    {
+        get => _isBackgroundEnabled;
+        set
+        {
+            if (value == _isBackgroundEnabled || _changingBackground) return;
+            _ = SetBackgroundAsync(value);
+        }
+    }
+
+    private async Task SetBackgroundAsync(bool enable)
+    {
+        _changingBackground = true;
+        SetProperty(ref _isBackgroundEnabled, enable, nameof(IsBackgroundEnabled));
+        OnPropertyChanged(nameof(WorkerStatusText));
+        try
+        {
+            if (enable) await _background.EnableAsync();
+            else await _background.DisableAsync();
+            _dialogs.Notify("Segundo plano", enable
+                ? "CloudSave sincronizará tus partidas aunque cierres esta ventana, también al iniciar sesión."
+                : "Desactivado: solo se sincroniza con CloudSave abierto.", NotificationType.Success);
+        }
+        catch (Exception e)
+        {
+            await _dialogs.ShowMessageAsync(enable ? "No se pudo activar" : "No se pudo desactivar", e.Message);
+        }
+        finally
+        {
+            _changingBackground = false;
+            SetProperty(ref _isBackgroundEnabled, _background.IsEnabled, nameof(IsBackgroundEnabled));
+            OnPropertyChanged(nameof(WorkerStatusText));
+            // El servicio tarda unos segundos en dar señales de vida
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            RefreshStatuses();
         }
     }
 
