@@ -52,6 +52,7 @@ Type: files; Name: "{app}\appsettings.json"
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\CloudSave"; Filename: "{app}\CloudSave.exe"

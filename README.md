@@ -172,3 +172,8 @@ Tus partidas en Google Drive siguen en la carpeta `CloudSave` hasta que la borre
 ## Para desarrolladores
 
 Cómo compilar, la estructura del código y cómo publicar una versión: [DESARROLLO.md](DESARROLLO.md).
+
+## Licencia
+
+CloudSave es software libre con licencia [MIT](LICENSE): puedes usarlo, copiarlo, modificarlo y
+distribuirlo, también en otros proyectos, siempre que mantengas el aviso de copyright y la licencia.
