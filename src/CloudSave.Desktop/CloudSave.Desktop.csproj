@@ -17,11 +17,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Plantilla de configuración (sin claves). La real va en ~/.config/CloudSave/appsettings.json -->
-    <None Include="appsettings.example.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.3.13" />
     <PackageReference Include="Avalonia.Desktop" Version="11.3.13" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.13" />

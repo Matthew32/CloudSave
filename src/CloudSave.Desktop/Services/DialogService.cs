@@ -11,6 +11,8 @@ namespace CloudSave.Desktop.Services;
 public interface IDialogService
 {
     Task<bool> ShowEditorAsync(GameEditorViewModel editor);
+    /// <summary>Ventana «Usar mis propias claves»; true si se guardaron cambios.</summary>
+    Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor);
     Task<bool> ConfirmAsync(string title, string message);
     Task ShowMessageAsync(string title, string message);
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
@@ -62,6 +64,13 @@ public sealed class DialogService : IDialogService
     public async Task<bool> ShowEditorAsync(GameEditorViewModel editor)
     {
         var window = new GameEditorWindow { DataContext = editor };
+        editor.CloseRequested += saved => window.Close(saved);
+        return await window.ShowDialog<bool>(owner);
+    }
+
+    public async Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor)
+    {
+        var window = new KeysWindow { DataContext = editor };
         editor.CloseRequested += saved => window.Close(saved);
         return await window.ShowDialog<bool>(owner);
     }

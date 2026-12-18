@@ -31,8 +31,13 @@
         <Border DockPanel.Dock="Bottom" Classes="panel" Padding="12">
           <StackPanel Spacing="10">
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Ellipse Classes="dot" Classes.on="{Binding IsDriveConnected}" />
-              <TextBlock Text="{Binding DriveStatusText}" FontSize="12" TextWrapping="Wrap" />
+              <Ellipse Classes="dot" Classes.on="{Binding IsDriveConnected}" VerticalAlignment="Top" Margin="0,4,0,0" />
+              <StackPanel>
+                <TextBlock Text="{Binding DriveStatusText}" FontSize="12" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Account.Email, FallbackValue=''}" IsVisible="{Binding HasAccount}"
+                           Classes="muted" FontSize="11" MaxWidth="160" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding AccountText}" />
+              </StackPanel>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Ellipse Classes="dot" Classes.on="{Binding IsWorkerAlive}" />
@@ -124,7 +129,7 @@
               <StackPanel Orientation="Horizontal" Spacing="10">
                 <Path Classes="icon" Data="{StaticResource IconAlert}" Stroke="{StaticResource WarnBrush}" />
                 <TextBlock VerticalAlignment="Center" TextWrapping="Wrap"
-                           Text="Falta configurar Google Drive: sin las claves no se puede sincronizar." />
+                           Text="CloudSave no tiene claves de Google: pon las tuyas en Ajustes para poder sincronizar." />
               </StackPanel>
             </DockPanel>
           </Border>
@@ -294,22 +299,30 @@
                   <Path Classes="icon" Data="{StaticResource IconCloud}" />
                   <TextBlock Classes="sectionTitle" Text="Google Drive" />
                 </StackPanel>
-                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
                   <TextBlock Classes="muted" Text="Sesión" Margin="0,0,24,8" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
                     <Ellipse Classes="dot" Classes.on="{Binding IsDriveConnected}" />
                     <TextBlock Text="{Binding DriveStatusText}" />
                   </StackPanel>
-                  <TextBlock Grid.Row="1" Classes="muted" Text="Claves" Margin="0,0,24,8" />
-                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GoogleStatus}" Margin="0,0,0,8" />
-                  <TextBlock Grid.Row="2" Classes="muted" Text="Portadas (IGDB)" Margin="0,0,24,0" />
-                  <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding IgdbStatus}" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Cuenta" Margin="0,0,24,0"
+                             IsVisible="{Binding HasAccount}" />
+                  <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding AccountText}" TextWrapping="Wrap"
+                                       IsVisible="{Binding HasAccount}" />
                 </Grid>
+                <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="12"
+                           Text="Al conectar eliges la cuenta de Google en el navegador. CloudSave solo puede ver los archivos que crea él mismo, en la carpeta CloudSave de tu Drive." />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Button Classes="accent" Command="{Binding ConnectDriveCommand}" IsVisible="{Binding !IsDriveConnected}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <Path Classes="icon small" Data="{StaticResource IconCloud}" />
                       <TextBlock Text="Conectar" />
+                    </StackPanel>
+                  </Button>
+                  <Button Command="{Binding SwitchAccountCommand}" IsVisible="{Binding IsDriveConnected}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Path Classes="icon small" Data="{StaticResource IconSync}" />
+                      <TextBlock Text="Cambiar de cuenta" />
                     </StackPanel>
                   </Button>
                   <Button Command="{Binding DisconnectDriveCommand}" IsVisible="{Binding IsDriveConnected}">
@@ -319,6 +332,29 @@
                     </StackPanel>
                   </Button>
                 </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icon" Data="{StaticResource IconSettings}" />
+                  <TextBlock Classes="sectionTitle" Text="Claves de la aplicación" />
+                </StackPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="Identifican a CloudSave ante Google y ante IGDB (portadas). No hace falta tocarlas: solo si prefieres usar tu propio proyecto de Google Cloud o CloudSave no trae claves." />
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Classes="muted" Text="Google Drive" Margin="0,0,24,8" />
+                  <TextBlock Grid.Column="1" Text="{Binding GoogleKeysText}" Margin="0,0,0,8" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="Portadas (IGDB)" Margin="0,0,24,0" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IgdbKeysText}" />
+                </Grid>
+                <Button Command="{Binding EditKeysCommand}" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="icon small" Data="{StaticResource IconEdit}" />
+                    <TextBlock Text="Usar mis propias claves…" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
             </Border>
 

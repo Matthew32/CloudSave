@@ -1,11 +1,15 @@
 using CloudSave.Core.Configuration;
 using Google.Apis.Auth.OAuth2;
+using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Drive.v3;
 using Google.Apis.Services;
 using Google.Apis.Util.Store;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
 
 namespace CloudSave.Core.Services;
+
+/// <summary>Cuenta de Google conectada.</summary>
+public sealed record DriveAccount(string Email, string DisplayName);
 
 /// <summary>
 /// Acceso a Google Drive. Autentica una sola vez (no en cada llamada, como el código
@@ -21,6 +25,11 @@ public sealed class GoogleDriveService
     private readonly SemaphoreSlim _lock = new(1, 1);
     private readonly bool _allowInteractiveLogin;
     private DriveService? _service;
+    private UserCredential? _credential;
+    // Con qué claves y qué token se creó _service: si cambian (otra cuenta, claves
+    // propias, sesión cerrada desde la interfaz…) se vuelve a crear.
+    private string? _serviceClientId;
+    private DateTime? _serviceTokenStamp;
 
     /// <param name="allowInteractiveLogin">
     /// false en el servicio: sin sesión guardada no se abre el navegador (no hay nadie
@@ -30,27 +39,39 @@ public sealed class GoogleDriveService
     {
         _options = options;
         _allowInteractiveLogin = allowInteractiveLogin;
-        // Ruta absoluta (fullPath: true): el token queda en ~/.config/CloudSave/google-token
+        // Ruta absoluta (fullPath: true): el token queda en ~/.config/CloudSave/google-token,
+        // una carpeta con permisos 700 (ver AppPaths.GoogleTokenDir)
         _tokenStore = new FileDataStore(AppPaths.GoogleTokenDir, fullPath: true);
     }
 
     public bool IsConfigured => _options.IsConfigured;
 
     /// <summary>¿Hay un token guardado de una sesión anterior?</summary>
-    public bool HasStoredToken =>
-        Directory.Exists(AppPaths.GoogleTokenDir) &&
-        Directory.EnumerateFiles(AppPaths.GoogleTokenDir).Any();
+    public bool HasStoredToken => TokenStamp() != null;
+
+    /// <summary>Fecha del último cambio del token guardado (null si no hay sesión).</summary>
+    private static DateTime? TokenStamp()
+    {
+        var dir = AppPaths.GoogleTokenDir;
+        DateTime? latest = null;
+        foreach (var file in Directory.EnumerateFiles(dir))
+        {
+            var t = File.GetLastWriteTimeUtc(file);
+            if (latest == null || t > latest) latest = t;
+        }
+        return latest;
+    }
 
     /// <summary>
     /// Devuelve el servicio autenticado. La primera vez abre el navegador para que el
-    /// usuario dé permiso; después reutiliza el token guardado.
+    /// usuario elija su cuenta de Google y dé permiso; después reutiliza el token guardado.
     /// </summary>
     public async Task<DriveService> GetServiceAsync(CancellationToken ct = default)
     {
-        if (_service != null) return _service;
+        if (_service != null && IsCurrent()) return _service;
         if (!IsConfigured)
-            throw new InvalidOperationException(
-                $"Faltan Google:ClientId y Google:ClientSecret en {AppPaths.SettingsFile}");
+            throw new CloudSaveException(
+                "CloudSave no tiene claves de Google. Ponlas en Ajustes → «Usar mis propias claves».");
 
         if (!_allowInteractiveLogin && !HasStoredToken)
             throw new CloudSaveException("No hay sesión de Google Drive. Abre CloudSave y pulsa «Conectar».");
@@ -58,18 +79,28 @@ public sealed class GoogleDriveService
         await _lock.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_service != null) return _service;
+            if (_service != null && IsCurrent()) return _service;
+            DropService();
 
-            var credential = await GoogleWebAuthorizationBroker.AuthorizeAsync(
-                new ClientSecrets { ClientId = _options.ClientId, ClientSecret = _options.ClientSecret },
-                new[] { DriveService.Scope.DriveFile },
-                UserKey, ct, _tokenStore).ConfigureAwait(false);
+            var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
+            {
+                ClientSecrets = new ClientSecrets { ClientId = _options.ClientId, ClientSecret = _options.ClientSecret },
+                Scopes = new[] { DriveService.Scope.DriveFile },
+                DataStore = _tokenStore,
+                // Muestra siempre el selector de cuentas: si el navegador tiene varias
+                // sesiones de Google, el usuario elige con cuál guardar las partidas.
+                Prompt = "select_account",
+            });
+            _credential = await new AuthorizationCodeInstalledApp(flow, new LocalServerCodeReceiver())
+                .AuthorizeAsync(UserKey, ct).ConfigureAwait(false);
 
             _service = new DriveService(new BaseClientService.Initializer
             {
-                HttpClientInitializer = credential,
+                HttpClientInitializer = _credential,
                 ApplicationName = "CloudSave",
             });
+            _serviceClientId = _options.ClientId;
+            _serviceTokenStamp = TokenStamp();
             return _service;
         }
         finally
@@ -78,12 +109,77 @@ public sealed class GoogleDriveService
         }
     }
 
-    /// <summary>Cierra la sesión: borra el token guardado.</summary>
+    private bool IsCurrent()
+    {
+        if (_serviceClientId != _options.ClientId) return false;
+        var stamp = TokenStamp();
+        if (stamp == null) return false;        // se cerró la sesión (p. ej. desde la interfaz)
+        if (stamp == _serviceTokenStamp) return true;
+        // El token cambió: puede ser una renovación normal (la hace la propia credencial)
+        // o un inicio de sesión con otra cuenta desde otro proceso. Se vuelve a cargar.
+        return false;
+    }
+
+    private void DropService()
+    {
+        // Sin Dispose: otra operación (p. ej. una subida en curso) puede seguir usándolo
+        _service = null;
+        _credential = null;
+    }
+
+    /// <summary>Correo y nombre de la cuenta de Google conectada (abre sesión si hace falta).</summary>
+    public async Task<DriveAccount> GetAccountAsync(CancellationToken ct = default)
+    {
+        var service = await GetServiceAsync(ct).ConfigureAwait(false);
+        var request = service.About.Get();
+        request.Fields = "user(emailAddress, displayName)";
+        var about = await request.ExecuteAsync(ct).ConfigureAwait(false);
+        return new DriveAccount(about.User?.EmailAddress ?? "", about.User?.DisplayName ?? "");
+    }
+
+    /// <summary>
+    /// Cierra la sesión: revoca el permiso en Google (lo mejor posible: sin conexión solo
+    /// se borra el token local) y borra el token guardado.
+    /// </summary>
     public async Task SignOutAsync()
     {
-        _service?.Dispose();
-        _service = null;
-        await _tokenStore.ClearAsync().ConfigureAwait(false);
+        await _lock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var credential = _credential;
+            if (credential == null && HasStoredToken && IsConfigured)
+            {
+                try
+                {
+                    var flow = new GoogleAuthorizationCodeFlow(new GoogleAuthorizationCodeFlow.Initializer
+                    {
+                        ClientSecrets = new ClientSecrets { ClientId = _options.ClientId, ClientSecret = _options.ClientSecret },
+                        Scopes = new[] { DriveService.Scope.DriveFile },
+                        DataStore = _tokenStore,
+                    });
+                    var token = await flow.LoadTokenAsync(UserKey, CancellationToken.None).ConfigureAwait(false);
+                    if (token != null) credential = new UserCredential(flow, UserKey, token);
+                }
+                catch { /* token ilegible: basta con borrarlo */ }
+            }
+
+            if (credential != null)
+            {
+                try
+                {
+                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                    await credential.RevokeTokenAsync(cts.Token).ConfigureAwait(false);
+                }
+                catch { /* sin conexión o ya revocado */ }
+            }
+
+            DropService();
+            await _tokenStore.ClearAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
     public async Task<string> CreateFolderAsync(string name, string parentId, CancellationToken ct = default)

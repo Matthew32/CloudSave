@@ -2,12 +2,21 @@ using CloudSave.Core.Configuration;
 using CloudSave.Core.Data;
 using CloudSave.Core.Models;
 using CloudSave.Core.Sync;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 
 namespace CloudSave.Core.Services;
 
 /// <summary>Error con un mensaje pensado para mostrarse al usuario.</summary>
 public sealed class CloudSaveException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <param name="Account">Cuenta con la que se acaba de entrar.</param>
+/// <param name="PreviousAccount">Si no es null, los juegos están enlazados a esta otra cuenta.</param>
+/// <param name="GameCount">Juegos en la base de datos.</param>
+public sealed record SignInCheck(DriveAccount Account, DriveAccount? PreviousAccount, int GameCount)
+{
+    public bool IsOtherAccount => PreviousAccount != null && GameCount > 0;
+}
 
 /// <summary>
 /// Lógica de la aplicación: juegos en la base de datos y sus carpetas en Google Drive.
@@ -24,10 +33,13 @@ public sealed class GameService
     private readonly Func<CloudSaveDbContext> _dbFactory;
     private readonly SyncStateStore? _syncState;
     private readonly SyncStatusStore? _syncStatus;
+    private readonly string _accountFile;
 
     public GameService(GoogleDriveService drive, GoogleOptions options,
-        Func<CloudSaveDbContext>? dbFactory = null, SyncStateStore? syncState = null, SyncStatusStore? syncStatus = null)
+        Func<CloudSaveDbContext>? dbFactory = null, SyncStateStore? syncState = null, SyncStatusStore? syncStatus = null,
+        string? accountFile = null)
     {
+        _accountFile = accountFile ?? AppPaths.AccountFile;
         _syncStatus = syncStatus;
         _drive = drive;
         _options = options;
@@ -61,29 +73,121 @@ public sealed class GameService
     }
 
     /// <summary>
-    /// Conecta con Google Drive (abre el navegador la primera vez) y se asegura de que
-    /// la carpeta raíz existe en Drive. Si se borró en Drive, la vuelve a crear.
+    /// Devuelve la carpeta raíz de CloudSave en Drive. Si ya no existe (se borró, o la
+    /// base de datos es de otra cuenta) vuelve a enlazar todo con <see cref="RelinkAsync"/>.
     /// </summary>
     public async Task<DriveFolder> ConnectAsync(CancellationToken ct = default)
+    {
+        await using (var db = _dbFactory())
+        {
+            var root = await FindRootAsync(db);
+            if (root != null && await _drive.FolderExistsAsync(root.DriveId, ct))
+                return root;
+        }
+        return await RelinkAsync(ct);
+    }
+
+    /// <summary>
+    /// Enlaza la base de datos con las carpetas de la cuenta de Drive actual: reutiliza
+    /// las que ya existan con el mismo nombre (CloudSave/&lt;juego&gt;) y crea las que falten.
+    /// Se olvida el estado de sincronización, así la primera sincronización compara las
+    /// partidas locales con lo que haya en esa cuenta (y pregunta si no coinciden).
+    /// </summary>
+    public async Task<DriveFolder> RelinkAsync(CancellationToken ct = default)
     {
         await using var db = _dbFactory();
         var root = await FindRootAsync(db);
 
-        if (root != null && await _drive.FolderExistsAsync(root.DriveId, ct))
-            return root;
-
-        var driveId = await _drive.CreateFolderAsync(_options.RootFolderName, "root", ct);
+        var rootId = await FindOrCreateFolderAsync(_options.RootFolderName, "root", ct);
         if (root == null)
         {
-            root = new DriveFolder { Name = _options.RootFolderName, DriveId = driveId, ParentId = RootParentId };
+            root = new DriveFolder { Name = _options.RootFolderName, DriveId = rootId, ParentId = RootParentId };
             db.DriveFolders.Add(root);
         }
         else
         {
-            root.DriveId = driveId;
+            root.DriveId = rootId;
+        }
+
+        var existing = await _drive.ListFoldersAsync(rootId, ct);
+        var games = await db.Videogames.Include(g => g.Folder).ToListAsync(ct);
+        foreach (var game in games)
+        {
+            if (game.Folder == null) continue;
+            var match = existing.FirstOrDefault(f => string.Equals(f.Name, game.Name, StringComparison.OrdinalIgnoreCase));
+            game.Folder.DriveId = match?.Id ?? await _drive.CreateFolderAsync(game.Name, rootId, ct);
+            game.Folder.Name = game.Name;
+            game.Folder.ParentId = root.Id;
         }
         await db.SaveChangesAsync(ct);
+
+        if (games.Count > 0)
+        {
+            _syncState?.Clear();
+            _syncStatus?.Clear();
+        }
         return root;
+    }
+
+    private async Task<string> FindOrCreateFolderAsync(string name, string parentId, CancellationToken ct)
+    {
+        var folders = await _drive.ListFoldersAsync(parentId, ct);
+        var match = folders.FirstOrDefault(f => f.Name == name);
+        return match?.Id ?? await _drive.CreateFolderAsync(name, parentId, ct);
+    }
+
+    // ---------------------------------------------------------------- Cuenta de Google
+
+    /// <summary>
+    /// Cuenta de Google a la que pertenecen las carpetas de Drive guardadas en la base de
+    /// datos (se conserva al cerrar sesión, para notar si después se entra con otra).
+    /// </summary>
+    public DriveAccount? KnownAccount
+    {
+        get
+        {
+            try
+            {
+                return File.Exists(_accountFile)
+                    ? JsonSerializer.Deserialize<DriveAccount>(File.ReadAllText(_accountFile))
+                    : null;
+            }
+            catch (JsonException) { return null; }
+        }
+    }
+
+    private void SaveAccount(DriveAccount account) =>
+        Private.WriteAllText(_accountFile, JsonSerializer.Serialize(account));
+
+    /// <summary>
+    /// Inicia sesión (abre el navegador si hace falta) y dice si es una cuenta distinta
+    /// de aquella en la que están las carpetas de los juegos.
+    /// </summary>
+    public async Task<SignInCheck> SignInAsync(CancellationToken ct = default)
+    {
+        var account = await _drive.GetAccountAsync(ct);
+        var known = KnownAccount;
+        await using var db = _dbFactory();
+        var gameCount = await db.Videogames.CountAsync(ct);
+        var isOther = known != null && known.Email.Length > 0 &&
+                      !string.Equals(known.Email, account.Email, StringComparison.OrdinalIgnoreCase);
+        return new SignInCheck(account, isOther ? known : null, gameCount);
+    }
+
+    /// <summary>Termina el inicio de sesión: deja la carpeta raíz lista y recuerda la cuenta.</summary>
+    public async Task<DriveFolder> CompleteSignInAsync(DriveAccount account, bool otherAccount, CancellationToken ct = default)
+    {
+        var root = otherAccount ? await RelinkAsync(ct) : await ConnectAsync(ct);
+        SaveAccount(account);
+        return root;
+    }
+
+    /// <summary>Guarda la cuenta conectada sin tocar las carpetas (bases de datos anteriores a esta versión).</summary>
+    public async Task<DriveAccount> RememberCurrentAccountAsync(CancellationToken ct = default)
+    {
+        var account = await _drive.GetAccountAsync(ct);
+        SaveAccount(account);
+        return account;
     }
 
     public async Task DisconnectAsync() => await _drive.SignOutAsync();
@@ -179,6 +283,7 @@ public sealed class GameService
         _syncState?.Clear();
         _syncStatus?.Clear();
         CoverService.ClearCache();
+        File.Delete(_accountFile);
     }
 
     private static Task<bool> NameExistsAsync(CloudSaveDbContext db, string name, long? exceptId)

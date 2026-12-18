@@ -15,6 +15,7 @@ public sealed class CoverService
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
     private readonly IgdbOptions _options;
     private IGDBClient? _client;
+    private string? _clientKey; // claves con las que se creó _client
 
     public CoverService(IgdbOptions options)
     {
@@ -35,7 +36,13 @@ public sealed class CoverService
         if (File.Exists(cacheFile)) return cacheFile;
         if (!IsConfigured) return null;
 
-        _client ??= new IGDBClient(_options.ClientId, _options.ClientSecret);
+        // Si el usuario cambia las claves en Ajustes, se crea un cliente nuevo
+        var key = _options.ClientId + "\n" + _options.ClientSecret;
+        if (_client == null || _clientKey != key)
+        {
+            _client = new IGDBClient(_options.ClientId, _options.ClientSecret);
+            _clientKey = key;
+        }
 
         // Escapamos comillas para que un nombre como 'Assassin"s' no rompa la consulta
         var safeName = gameName.Replace("\\", "\\\\").Replace("\"", "\\\"");

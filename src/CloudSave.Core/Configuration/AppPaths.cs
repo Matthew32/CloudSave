@@ -46,7 +46,10 @@ public static class AppPaths
 
     public static string DatabaseFile => Path.Combine(DataDir, "CloudSave.db");
     public static string SettingsFile => Path.Combine(ConfigDir, "appsettings.json");
-    public static string GoogleTokenDir => Ensure(Path.Combine(ConfigDir, "google-token"));
+    /// <summary>Token de la sesión de Google: solo lo puede leer el usuario (700).</summary>
+    public static string GoogleTokenDir => Private.EnsureDirectory(Path.Combine(ConfigDir, "google-token"));
+    /// <summary>Cuenta de Google a la que pertenecen las carpetas de Drive de la base de datos.</summary>
+    public static string AccountFile => Path.Combine(DataDir, "drive-account.json");
     public static string CoverCacheDir => Ensure(Path.Combine(CacheDir, "covers"));
 
     private static string Ensure(string dir)
