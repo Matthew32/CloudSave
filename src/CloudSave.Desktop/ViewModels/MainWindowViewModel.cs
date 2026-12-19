@@ -282,8 +282,8 @@ public partial class MainWindowViewModel : ObservableObject
 
     // ---------------------------------------------------------------- Idioma
 
-    private static readonly string[] LanguageCodes = { "", L.Spanish, L.English };
-    public string[] LanguageOptions { get; } = { L.T("Según el sistema"), "Español", "English" };
+    private static readonly string[] LanguageCodes = { "", L.Spanish, L.English, L.Japanese };
+    public string[] LanguageOptions { get; } = { L.T("Según el sistema"), "Español", "English", "日本語" };
 
     [ObservableProperty]
     private int _languageIndex;

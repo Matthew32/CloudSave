@@ -30,13 +30,14 @@ de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS
 | `src/CloudSave.Worker` | Servicio en segundo plano (`CloudSave --worker`) |
 | `src/CloudSave.Desktop` | Interfaz (Avalonia) y punto de entrada del programa |
 | `tests/CloudSave.Core.Tests` | Pruebas (xUnit) |
-| `packaging/` | AppImage (`linux/build-appimage.sh`) e instalador de Windows (`windows/cloudsave.iss`, Inno Setup) |
+| `packaging/` | AppImage (`linux/build-appimage.sh`), instalador de Windows (`windows/cloudsave.iss`, Inno Setup) y app de macOS (`macos/build-app.sh`) |
 | `docs/` | Web y política de privacidad (GitHub Pages) |
 
 ## Idiomas
 
-La interfaz está en español y en inglés. El texto en español del código es la clave, y
-[`src/CloudSave.Core/Localization/en.json`](src/CloudSave.Core/Localization/en.json) tiene su traducción:
+La interfaz está en español, inglés y japonés. El texto en español del código es la clave, y
+[`en.json`](src/CloudSave.Core/Localization/en.json) y [`ja.json`](src/CloudSave.Core/Localization/ja.json)
+(en `src/CloudSave.Core/Localization/`) tienen su traducción:
 
 - En C#: `L.T("Biblioteca")` o, con valores, `L.T($"Sincronizando {juego}…")`. La clave de esta
   última es `Sincronizando {0}…` (los huecos se numeran en orden).
@@ -46,28 +47,28 @@ La interfaz está en español y en inglés. El texto en español del código es 
 - `$"…"` tiene que ir directamente dentro de `L.T(...)`. Si pasa antes por una variable o un `?:`, se
   convierte en texto normal y la clave lleva los valores dentro.
 
-Al añadir o cambiar un texto, añade su traducción a `en.json`. La prueba
-`Every_text_in_the_code_has_an_English_translation_with_the_same_placeholders` falla si falta alguna,
-si sobra o si no tiene los mismos `{0}`, `{1}`…
+Al añadir o cambiar un texto, añade su traducción a `en.json` y a `ja.json`. La prueba
+`Every_text_in_the_code_has_a_translation_with_the_same_placeholders` falla, para cada idioma, si falta
+alguna, si sobra, si está vacía o si no tiene los mismos `{0}`, `{1}`…
 
 El idioma se elige al arrancar (`L.Use` en `Program.cs`), con el de Ajustes o, si no hay, el del
-sistema: español si el sistema está en español, si no inglés. Los registros del servicio en segundo
+sistema: español o japonés si el sistema está en uno de ellos, si no inglés. Los registros del servicio en segundo
 plano se quedan en español.
 
 ## Publicar una versión
 
-El flujo [`.github/workflows/release.yml`](.github/workflows/release.yml) construye la AppImage y el
-instalador de Windows:
+El flujo [`.github/workflows/release.yml`](.github/workflows/release.yml) construye la AppImage, el
+instalador de Windows y la app de macOS (Apple Silicon e Intel, firmada solo «ad hoc»):
 
 ```sh
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Al subir la etiqueta, GitHub pasa las pruebas, construye los dos paquetes con la versión de la etiqueta y
+Al subir la etiqueta, GitHub pasa las pruebas, construye los paquetes con la versión de la etiqueta y
 crea la Release. Desde la pestaña Actions también se puede lanzar a mano («Run workflow») para
 construirlos sin publicar nada. Las claves se toman del secreto del repositorio `CLOUDSAVE_APPSETTINGS`
 (el contenido completo de `appsettings.json`).
 
-Para construir la AppImage en tu equipo: `packaging/linux/build-appimage.sh [versión]` (deja el
-resultado en `dist/`).
+Para construir la AppImage en tu equipo: `packaging/linux/build-appimage.sh [versión]`; la app de macOS,
+en un Mac: `packaging/macos/build-app.sh [versión] [arm64|x64]`. Dejan el resultado en `dist/`.
