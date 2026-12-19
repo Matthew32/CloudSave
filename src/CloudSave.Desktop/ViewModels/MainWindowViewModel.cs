@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls.Notifications;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using CloudSave.Core.Backlog;
 using CloudSave.Core.Localization;
 using CloudSave.Core.Configuration;
 using CloudSave.Core.Emulators;
@@ -53,24 +54,81 @@ public partial class MainWindowViewModel : ObservableObject
         _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
         _catalog = EmulatorCatalog.Load(options.Emulators);
+        Backlog = new BacklogViewModel(BacklogService.DefaultFile(options.Backlog), covers, () => _catalog, _ra, dialogs);
+        _raUser = _ra.Account?.User ?? "";
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
 
     // ---------------------------------------------------------------- Páginas
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLibraryPage), nameof(IsListPage), nameof(IsSettingsPage),
+    [NotifyPropertyChangedFor(nameof(IsLibraryPage), nameof(IsListPage), nameof(IsBacklogPage), nameof(IsSettingsPage),
         nameof(PageTitle), nameof(ShowSearch))]
     private int _selectedPage;
 
     public bool IsLibraryPage => SelectedPage == 0;
     public bool IsListPage => SelectedPage == 1;
-    public bool IsSettingsPage => SelectedPage == 2;
-    public bool ShowSearch => SelectedPage != 2;
-    public string PageTitle => SelectedPage switch { 0 => L.T("Biblioteca"), 1 => L.T("Lista"), _ => L.T("Ajustes") };
+    public bool IsBacklogPage => SelectedPage == 2;
+    public bool IsSettingsPage => SelectedPage == 3;
+    public bool ShowSearch => SelectedPage is 0 or 1;
+    public string PageTitle => SelectedPage switch
+    {
+        0 => L.T("Biblioteca"), 1 => L.T("Lista"), 2 => L.T("Backlog"), _ => L.T("Ajustes"),
+    };
+
+    partial void OnSelectedPageChanged(int value)
+    {
+        if (value == 2) Backlog.Activate();
+    }
 
     [RelayCommand]
-    private void GoToSettings() => SelectedPage = 2;
+    private void GoToSettings() => SelectedPage = 3;
+
+    // ---------------------------------------------------------------- Backlog y RetroAchievements
+
+    private readonly RetroAchievementsClient _ra = new();
+
+    /// <summary>Página «Backlog».</summary>
+    public BacklogViewModel Backlog { get; }
+
+    [ObservableProperty]
+    private string _raUser = "";
+
+    [ObservableProperty]
+    private string _raKey = "";
+
+    public bool HasRaAccount => _ra.IsConfigured;
+    public string RaStatusText => _ra.Account is { } a
+        ? L.T($"Conectado como {a.User}.")
+        : L.T("Sin cuenta: no se muestran logros.");
+
+    [RelayCommand]
+    private async Task SaveRaAccountAsync()
+    {
+        try
+        {
+            // La clave guardada no se muestra: si el cuadro está vacío, se conserva la que había
+            var key = RaKey.Trim().Length > 0 ? RaKey : _ra.Account?.ApiKey ?? "";
+            _ra.SaveAccount(new RetroAchievementsAccount(RaUser, key));
+            RaKey = "";
+            OnPropertyChanged(nameof(HasRaAccount));
+            OnPropertyChanged(nameof(RaStatusText));
+            _dialogs.Notify(L.T("RetroAchievements"), RaStatusText, NotificationType.Success);
+        }
+        catch (CloudSaveException e)
+        {
+            await _dialogs.ShowMessageAsync(L.T("RetroAchievements"), e.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveRaAccount()
+    {
+        _ra.SaveAccount(null);
+        RaUser = RaKey = "";
+        OnPropertyChanged(nameof(HasRaAccount));
+        OnPropertyChanged(nameof(RaStatusText));
+    }
 
     // ---------------------------------------------------------------- Juegos y búsqueda
 

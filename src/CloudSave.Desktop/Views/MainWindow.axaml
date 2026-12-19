@@ -69,6 +69,12 @@
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
+              <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+              <TextBlock Text="{l:T 'Backlog'}" VerticalAlignment="Center" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="12">
               <Path Classes="icon" Data="{StaticResource IconSettings}" />
               <TextBlock Text="{l:T 'Ajustes'}" VerticalAlignment="Center" />
             </StackPanel>
@@ -84,7 +90,8 @@
       <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="28,22,28,14">
         <StackPanel VerticalAlignment="Center">
           <TextBlock Classes="pageTitle" Text="{Binding PageTitle}" />
-          <TextBlock Classes="muted" Text="{Binding Summary}" IsVisible="{Binding !IsSettingsPage}" />
+          <TextBlock Classes="muted" Text="{Binding Summary}" IsVisible="{Binding ShowSearch}" />
+          <TextBlock Classes="muted" Text="{Binding Backlog.StatsText}" IsVisible="{Binding IsBacklogPage}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBox Width="220" Watermark="{l:T 'Buscar juego…'}" Text="{Binding SearchText}"
@@ -363,6 +370,197 @@
           </DataGrid>
         </Border>
 
+        <!-- Backlog -->
+        <ScrollViewer IsVisible="{Binding IsBacklogPage}">
+          <StackPanel Margin="28,4,28,28" Spacing="14" MaxWidth="860" HorizontalAlignment="Left"
+                      DataContext="{Binding Backlog}" x:DataType="vm:BacklogViewModel">
+
+            <Border Classes="banner" IsVisible="{Binding LoadError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    BorderBrush="{StaticResource ErrorBrush}">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:T 'Recargar'}" Command="{Binding ReloadCommand}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" MaxWidth="640" />
+              </DockPanel>
+            </Border>
+
+            <!-- Nivel -->
+            <Border Classes="panel">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="accent" Command="{Binding AddCommand}" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="icon small" Data="{StaticResource IconPlus}" />
+                    <TextBlock Text="{l:T 'Añadir al backlog'}" />
+                  </StackPanel>
+                </Button>
+                <StackPanel Spacing="6" Margin="0,0,16,0">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+                    <TextBlock Classes="sectionTitle" Text="{Binding LevelText}" />
+                  </StackPanel>
+                  <ProgressBar Value="{Binding LevelProgress}" Maximum="1" MinHeight="6" />
+                  <TextBlock Classes="muted" FontSize="12" Text="{Binding XpText}" />
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" Margin="0,24" HorizontalAlignment="Center">
+              <TextBlock Text="{l:T 'Tu backlog está vacío'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="440" TextAlignment="Center"
+                         Text="{l:T 'Añade los juegos que quieres terminar. El primero será tu juego principal y los demás quedarán bloqueados hasta que lo termines.'}" />
+            </StackPanel>
+
+            <TextBlock IsVisible="{Binding AllDone}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,16"
+                       Text="{l:T '¡Backlog completado! Añade tu próximo reto.'}" />
+
+            <!-- Juego principal -->
+            <Border Classes="panel" IsVisible="{Binding HasActive}" Padding="18">
+              <DockPanel DataContext="{Binding Active}" x:DataType="vm:BacklogEntryViewModel">
+                <Border DockPanel.Dock="Left" Width="150" Height="200" CornerRadius="8" ClipToBounds="True" Margin="0,0,20,0"
+                        Background="{DynamicResource PlaceholderBrush}" VerticalAlignment="Top">
+                  <Panel>
+                    <TextBlock Text="{Binding Initials}" FontSize="40" FontWeight="Bold" Opacity="0.35"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                  </Panel>
+                </Border>
+                <StackPanel Spacing="10">
+                  <TextBlock Classes="muted" FontSize="12" Text="{l:T 'JUEGO PRINCIPAL'}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Name}" FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding PlatformName}" />
+
+                  <StackPanel Spacing="4">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Classes="muted" FontSize="12" Text="{Binding GoalText}" />
+                      <TextBlock FontWeight="SemiBold" Text="{Binding PlayedText}" />
+                    </DockPanel>
+                    <ProgressBar Value="{Binding Progress}" Maximum="1" MinHeight="8" IsVisible="{Binding HasGoal}" />
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding RemainingText}" />
+                  </StackPanel>
+
+                  <StackPanel Spacing="4" IsVisible="{Binding HasTrophies}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Path Classes="icon small" Data="{StaticResource IconTrophy}" />
+                      <TextBlock FontWeight="SemiBold" Text="{Binding TrophiesText}" />
+                    </StackPanel>
+                    <ProgressBar Value="{Binding TrophyProgress}" Maximum="1" MinHeight="8" />
+                  </StackPanel>
+
+                  <WrapPanel>
+                    <Button Classes="accent" Margin="0,0,8,6" Command="{Binding Owner.ToggleTimerCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="icon small" Data="{StaticResource IconPlay}" IsVisible="{Binding !IsTimerRunning}" />
+                        <Path Classes="icon small" Data="{StaticResource IconStop}" IsVisible="{Binding IsTimerRunning}" />
+                        <TextBlock Text="{Binding TimerText}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,8,6" Command="{Binding Owner.MarkBeatenCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="icon small" Data="{StaticResource IconCheck}" />
+                        <TextBlock Text="{l:T 'Lo he terminado'}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,8,6" Command="{Binding Owner.RefreshTrophiesCommand}" IsVisible="{Binding HasRetroAchievements}">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Classes="icon small" Data="{StaticResource IconSync}" />
+                        <TextBlock Text="{l:T 'Actualizar logros'}" />
+                      </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,8,6" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Editar'}">
+                      <Path Classes="icon small" Data="{StaticResource IconEdit}" />
+                    </Button>
+                    <Button Margin="0,0,8,6" Command="{Binding Owner.RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Quitar del backlog'}">
+                      <Path Classes="icon small" Data="{StaticResource IconTrash}" />
+                    </Button>
+                  </WrapPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+
+            <!-- Cola bloqueada -->
+            <StackPanel Spacing="8" IsVisible="{Binding HasQueue}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconLock}" />
+                <TextBlock Classes="sectionTitle" Text="{l:T 'Bloqueados hasta que termines tu juego principal'}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Queue}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:BacklogEntryViewModel">
+                    <Border Classes="panel" Margin="0,0,0,6" Padding="10" Opacity="0.85">
+                      <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding PositionText}" Classes="muted" FontWeight="Bold"
+                                   VerticalAlignment="Center" Width="36" />
+                        <Border DockPanel.Dock="Left" Width="36" Height="48" CornerRadius="4" ClipToBounds="True" Margin="0,0,12,0"
+                                Background="{DynamicResource PlaceholderBrush}">
+                          <Panel>
+                            <Image Source="{Binding Cover}" Stretch="UniformToFill" Opacity="0.6" />
+                            <Path Classes="icon small" Data="{StaticResource IconLock}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Panel>
+                        </Border>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                          <Button Command="{Binding Owner.MoveUpCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Subir'}">
+                            <Path Classes="icon small" Data="{StaticResource IconUp}" />
+                          </Button>
+                          <Button Command="{Binding Owner.MoveDownCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Bajar'}">
+                            <Path Classes="icon small" Data="{StaticResource IconDown}" />
+                          </Button>
+                          <Button Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Editar'}">
+                            <Path Classes="icon small" Data="{StaticResource IconEdit}" />
+                          </Button>
+                          <Button Command="{Binding Owner.RemoveCommand}" CommandParameter="{Binding}" ToolTip.Tip="{l:T 'Quitar del backlog'}">
+                            <Path Classes="icon small" Data="{StaticResource IconTrash}" />
+                          </Button>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted" FontSize="12" Text="{Binding GoalText}" />
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <!-- Terminados -->
+            <StackPanel Spacing="8" IsVisible="{Binding HasBeaten}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+                <TextBlock Classes="sectionTitle" Text="{l:T 'Salón de la fama'}" />
+              </StackPanel>
+              <ItemsControl ItemsSource="{Binding Beaten}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:BacklogEntryViewModel">
+                    <StackPanel Width="120" Margin="0,0,12,12" Spacing="4" ToolTip.Tip="{Binding BeatenText}">
+                      <Border Width="120" Height="160" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
+                        <Panel>
+                          <TextBlock Text="{Binding Initials}" FontSize="28" FontWeight="Bold" Opacity="0.35"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                          <Border Classes="badge ok" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6">
+                            <Path Classes="icon" Data="{StaticResource IconCheck}" />
+                          </Border>
+                        </Panel>
+                      </Border>
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding BeatenText}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap">
+              <Run Text="{l:T 'Tu backlog se guarda en'}" />
+              <Run Text="{Binding FilePath}" />
+            </TextBlock>
+          </StackPanel>
+        </ScrollViewer>
+
         <!-- Ajustes -->
         <ScrollViewer IsVisible="{Binding IsSettingsPage}">
           <StackPanel Margin="28,4,28,28" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
@@ -491,6 +689,26 @@
                         IsVisible="{Binding IsBackgroundEnabled}">
                   <SelectableTextBlock Text="{Binding WorkerLogHint}" FontFamily="monospace" TextWrapping="Wrap" />
                 </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+                  <TextBlock Classes="sectionTitle" Text="RetroAchievements" />
+                </StackPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="{l:T 'Para ver en el backlog los logros de tu juego principal (PCSX2, DuckStation, PPSSPP, RetroArch… los usan). Tu clave de la API web está en retroachievements.org → Ajustes → Keys. Se guarda solo en este PC, con permisos solo para ti.'}" />
+                <TextBlock Text="{Binding RaStatusText}" />
+                <Grid ColumnDefinitions="*,12,*">
+                  <TextBox Text="{Binding RaUser}" Watermark="{l:T 'Usuario'}" />
+                  <TextBox Grid.Column="2" Text="{Binding RaKey}" PasswordChar="•" Watermark="{l:T 'Clave de la API web'}" />
+                </Grid>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Content="{l:T 'Guardar'}" Classes="accent" Command="{Binding SaveRaAccountCommand}" />
+                  <Button Content="{l:T 'Quitar cuenta'}" Command="{Binding RemoveRaAccountCommand}" IsVisible="{Binding HasRaAccount}" />
+                </StackPanel>
               </StackPanel>
             </Border>
 

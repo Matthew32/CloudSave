@@ -18,6 +18,8 @@ public interface IDialogService
     Task<VersionItem?> ShowVersionsAsync(VersionsViewModel versions);
     /// <summary>Ventana «Juegos de emuladores»; true si se añadió algún juego.</summary>
     Task<bool> ShowEmulatorScanAsync(EmulatorScanViewModel scan);
+    /// <summary>Añadir o cambiar un juego del backlog; devuelve el juego o null si se cancela.</summary>
+    Task<CloudSave.Core.Backlog.BacklogItem?> ShowBacklogEditorAsync(BacklogItemEditorViewModel editor);
     Task<bool> ConfirmAsync(string title, string message);
     Task ShowMessageAsync(string title, string message);
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
@@ -87,6 +89,13 @@ public sealed class DialogService : IDialogService
         scan.CloseRequested += added => window.Close(added);
         window.Opened += async (_, _) => await scan.ScanAsync();
         return await window.ShowDialog<bool>(owner);
+    }
+
+    public async Task<CloudSave.Core.Backlog.BacklogItem?> ShowBacklogEditorAsync(BacklogItemEditorViewModel editor)
+    {
+        var window = new BacklogItemWindow { DataContext = editor };
+        editor.CloseRequested += item => window.Close(item);
+        return await window.ShowDialog<CloudSave.Core.Backlog.BacklogItem?>(owner);
     }
 
     public async Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor)
