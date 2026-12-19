@@ -19,8 +19,8 @@
 
         <!-- Logo -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,22">
-          <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource SystemControlHighlightAccentBrush}">
-            <Path Classes="icon" Data="{StaticResource IconCloud}" Stroke="White" Width="20" Height="20" />
+          <Border Classes="logo" Width="40" Height="40" CornerRadius="12" Background="{StaticResource BrandGradient}">
+            <Path Classes="icon float" Data="{StaticResource IconCloud}" Stroke="White" Width="22" Height="22" />
           </Border>
           <StackPanel VerticalAlignment="Center">
             <TextBlock Text="CloudSave" FontSize="17" FontWeight="Bold" />
@@ -117,7 +117,7 @@
               <TextBlock Text="{l:T 'Emuladores'}" />
             </StackPanel>
           </Button>
-          <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding ShowSearch}">
+          <Button Classes="accent big" Command="{Binding AddCommand}" IsVisible="{Binding ShowSearch}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="icon small" Data="{StaticResource IconPlus}" />
               <TextBlock Text="{l:T 'Añadir juego'}" />
@@ -181,7 +181,7 @@
       <Panel>
 
         <!-- Biblioteca -->
-        <DockPanel IsVisible="{Binding IsLibraryPage}">
+        <DockPanel Classes="page" IsVisible="{Binding IsLibraryPage}">
           <Border DockPanel.Dock="Top" Classes="banner" Margin="28,4,28,8" IsVisible="{Binding ShowSetupBanner}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="{l:T 'Ver ajustes'}" Command="{Binding GoToSettingsCommand}" />
@@ -224,11 +224,11 @@
           <Panel>
             <!-- Biblioteca vacía -->
             <StackPanel IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-              <Path Classes="icon large" Data="{StaticResource IconGamepad}" HorizontalAlignment="Center" Opacity="0.5" />
+              <Path Classes="icon large float" Data="{StaticResource IconGamepad}" HorizontalAlignment="Center" Opacity="0.6" />
               <TextBlock Text="{l:T 'Tu biblioteca está vacía'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
               <TextBlock Classes="muted" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" TextWrapping="Wrap"
                          Text="{l:T 'Añade un juego indicando dónde guarda sus partidas y CloudSave las mantendrá a salvo en Google Drive.'}" />
-              <Button Classes="accent" Command="{Binding AddCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
+              <Button Classes="accent big" Command="{Binding AddCommand}" HorizontalAlignment="Center" Margin="0,6,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="icon small" Data="{StaticResource IconPlus}" />
                   <TextBlock Text="{l:T 'Añadir el primer juego'}" />
@@ -288,9 +288,10 @@
                             </Border>
 
                             <!-- Sincronizando ahora -->
-                            <Border Background="#99000000" IsVisible="{Binding IsSyncing}">
-                              <StackPanel VerticalAlignment="Center" Spacing="8">
-                                <ProgressBar IsIndeterminate="True" Width="90" />
+                            <Border Classes="syncing" Background="#99000000" IsVisible="{Binding IsSyncing}">
+                              <StackPanel VerticalAlignment="Center" Spacing="10">
+                                <Path Classes="icon spin" Data="{StaticResource IconSync}" Stroke="White" Width="34" Height="34"
+                                      HorizontalAlignment="Center" />
                                 <TextBlock Text="{l:T 'Sincronizando…'}" Foreground="White" HorizontalAlignment="Center" FontSize="12" />
                               </StackPanel>
                             </Border>
@@ -335,7 +336,7 @@
         </DockPanel>
 
         <!-- Lista -->
-        <Border IsVisible="{Binding IsListPage}" Classes="panel" Padding="0" Margin="28,4,28,24" ClipToBounds="True">
+        <Border IsVisible="{Binding IsListPage}" Classes="panel page" Padding="0" Margin="28,4,28,24" ClipToBounds="True">
           <DataGrid ItemsSource="{Binding Games}" SelectedItem="{Binding SelectedGame}"
                     IsReadOnly="True" GridLinesVisibility="Horizontal" CanUserResizeColumns="True"
                     HeadersVisibility="Column" DoubleTapped="OnGridDoubleTapped">
@@ -371,7 +372,7 @@
         </Border>
 
         <!-- Backlog -->
-        <ScrollViewer IsVisible="{Binding IsBacklogPage}">
+        <ScrollViewer Classes="page" IsVisible="{Binding IsBacklogPage}">
           <StackPanel Margin="28,4,28,28" Spacing="14" MaxWidth="860" HorizontalAlignment="Left"
                       DataContext="{Binding Backlog}" x:DataType="vm:BacklogViewModel">
 
@@ -394,7 +395,7 @@
                 </Button>
                 <StackPanel Spacing="6" Margin="0,0,16,0">
                   <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+                    <Path Classes="icon wiggle" Data="{StaticResource IconTrophy}" Stroke="{StaticResource GoldBrush}" />
                     <TextBlock Classes="sectionTitle" Text="{Binding LevelText}" />
                   </StackPanel>
                   <ProgressBar Value="{Binding LevelProgress}" Maximum="1" MinHeight="6" />
@@ -404,6 +405,7 @@
             </Border>
 
             <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" Margin="0,24" HorizontalAlignment="Center">
+              <Path Classes="icon large float" Data="{StaticResource IconTrophy}" HorizontalAlignment="Center" Opacity="0.6" />
               <TextBlock Text="{l:T 'Tu backlog está vacío'}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
               <TextBlock Classes="muted" TextWrapping="Wrap" MaxWidth="440" TextAlignment="Center"
                          Text="{l:T 'Añade los juegos que quieres terminar. El primero será tu juego principal y los demás quedarán bloqueados hasta que lo termines.'}" />
@@ -413,7 +415,7 @@
                        Text="{l:T '¡Backlog completado! Añade tu próximo reto.'}" />
 
             <!-- Juego principal -->
-            <Border Classes="panel" IsVisible="{Binding HasActive}" Padding="18">
+            <Border Classes="panel hero" IsVisible="{Binding HasActive}" Padding="20">
               <DockPanel DataContext="{Binding Active}" x:DataType="vm:BacklogEntryViewModel">
                 <Border DockPanel.Dock="Left" Width="150" Height="200" CornerRadius="8" ClipToBounds="True" Margin="0,0,20,0"
                         Background="{DynamicResource PlaceholderBrush}" VerticalAlignment="Top">
@@ -446,7 +448,7 @@
                   </StackPanel>
 
                   <WrapPanel>
-                    <Button Classes="accent" Margin="0,0,8,6" Command="{Binding Owner.ToggleTimerCommand}">
+                    <Button Classes="accent big" Classes.running="{Binding IsTimerRunning}" Margin="0,0,8,6" Command="{Binding Owner.ToggleTimerCommand}">
                       <StackPanel Orientation="Horizontal" Spacing="8">
                         <Path Classes="icon small" Data="{StaticResource IconPlay}" IsVisible="{Binding !IsTimerRunning}" />
                         <Path Classes="icon small" Data="{StaticResource IconStop}" IsVisible="{Binding IsTimerRunning}" />
@@ -562,7 +564,7 @@
         </ScrollViewer>
 
         <!-- Ajustes -->
-        <ScrollViewer IsVisible="{Binding IsSettingsPage}">
+        <ScrollViewer Classes="page" IsVisible="{Binding IsSettingsPage}">
           <StackPanel Margin="28,4,28,28" Spacing="14" MaxWidth="760" HorizontalAlignment="Left">
 
             <Border Classes="panel">

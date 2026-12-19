@@ -12,14 +12,14 @@
       <!-- Colores propios para tema claro y oscuro -->
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="SidebarBrush" Color="#F4F5F7" />
+          <SolidColorBrush x:Key="SidebarBrush" Color="#F5F5FB" />
           <SolidColorBrush x:Key="PageBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
           <SolidColorBrush x:Key="CardBorderBrush" Color="#E4E6EB" />
           <SolidColorBrush x:Key="MutedTextBrush" Color="#6B7280" />
           <SolidColorBrush x:Key="PlaceholderBrush" Color="#E9EBEF" />
           <SolidColorBrush x:Key="NavHoverBrush" Color="#E9EBEF" />
-          <SolidColorBrush x:Key="NavSelectedBrush" Color="#DCE6FB" />
+          <SolidColorBrush x:Key="NavSelectedBrush" Color="#E4E3FD" />
           <SolidColorBrush x:Key="BannerBrush" Color="#FFF7E6" />
           <SolidColorBrush x:Key="BannerBorderBrush" Color="#F5D48C" />
         </ResourceDictionary>
@@ -31,7 +31,7 @@
           <SolidColorBrush x:Key="MutedTextBrush" Color="#9CA3AF" />
           <SolidColorBrush x:Key="PlaceholderBrush" Color="#2C2D34" />
           <SolidColorBrush x:Key="NavHoverBrush" Color="#24252B" />
-          <SolidColorBrush x:Key="NavSelectedBrush" Color="#1E2A45" />
+          <SolidColorBrush x:Key="NavSelectedBrush" Color="#2A2A52" />
           <SolidColorBrush x:Key="BannerBrush" Color="#2E2614" />
           <SolidColorBrush x:Key="BannerBorderBrush" Color="#6B5420" />
         </ResourceDictionary>
@@ -41,14 +41,20 @@
       <SolidColorBrush x:Key="WarnBrush" Color="#D97706" />
       <SolidColorBrush x:Key="ErrorBrush" Color="#DC2626" />
       <SolidColorBrush x:Key="NeutralBrush" Color="#6B7280" />
+      <SolidColorBrush x:Key="GoldBrush" Color="#F59E0B" />
+      <!-- Degradado de la marca (logo, juego principal) -->
+      <LinearGradientBrush x:Key="BrandGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Offset="0" Color="#6366F1" />
+        <GradientStop Offset="1" Color="#A855F7" />
+      </LinearGradientBrush>
     </ResourceDictionary>
   </Application.Resources>
 
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Light" Accent="#2563EB" />
-        <ColorPaletteResources x:Key="Dark" Accent="#3B82F6" />
+        <ColorPaletteResources x:Key="Light" Accent="#5B5BEF" />
+        <ColorPaletteResources x:Key="Dark" Accent="#818CF8" />
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
