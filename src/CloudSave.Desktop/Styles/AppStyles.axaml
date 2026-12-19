@@ -78,16 +78,16 @@
   </Style>
   <Style Selector="TextBlock.logoText">
     <Setter Property="FontFamily" Value="{StaticResource TagFont}" />
-    <Setter Property="FontSize" Value="24" />
-    <Setter Property="RenderTransform" Value="rotate(-4deg)" />
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="LineHeight" Value="26" />
   </Style>
 
   <!-- Logo: pegatina que gira un poco al pasar el ratón -->
   <Style Selector="Border.logo">
     <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
     <Setter Property="BorderThickness" Value="2.5" />
-    <Setter Property="BoxShadow" Value="{DynamicResource HardShadowSmall}" />
-    <Setter Property="RenderTransform" Value="rotate(-8deg)" />
+    <Setter Property="BoxShadow" Value="3 3 0 0 #000000" />
+    <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Transitions">
       <Transitions>
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="BackEaseOut" />
@@ -95,7 +95,7 @@
     </Setter>
   </Style>
   <Style Selector="Border.logo:pointerover">
-    <Setter Property="RenderTransform" Value="rotate(8deg) scale(1.1)" />
+    <Setter Property="RenderTransform" Value="rotate(-8deg) scale(1.08)" />
   </Style>
 
   <!-- Navegación: la opción elegida es un bloque amarillo inclinado con sombra dura -->
