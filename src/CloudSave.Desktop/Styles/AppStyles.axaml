@@ -171,6 +171,9 @@
   <Style Selector="Border.badge.warn">
     <Setter Property="Background" Value="{StaticResource WarnBrush}" />
   </Style>
+  <Style Selector="Border.badge.pending">
+    <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+  </Style>
   <Style Selector="Border.badge.error">
     <Setter Property="Background" Value="{StaticResource ErrorBrush}" />
   </Style>

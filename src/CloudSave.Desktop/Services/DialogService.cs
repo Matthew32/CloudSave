@@ -16,6 +16,8 @@ public interface IDialogService
     Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor);
     /// <summary>Ventana «Versiones anteriores»; devuelve la copia elegida o null.</summary>
     Task<VersionItem?> ShowVersionsAsync(VersionsViewModel versions);
+    /// <summary>Ventana «Juegos de emuladores»; true si se añadió algún juego.</summary>
+    Task<bool> ShowEmulatorScanAsync(EmulatorScanViewModel scan);
     Task<bool> ConfirmAsync(string title, string message);
     Task ShowMessageAsync(string title, string message);
     /// <summary>Muestra varias opciones; devuelve el índice elegido o -1 si se cierra.</summary>
@@ -77,6 +79,14 @@ public sealed class DialogService : IDialogService
         var window = new VersionsWindow { DataContext = versions };
         versions.CloseRequested += chosen => window.Close(chosen);
         return await window.ShowDialog<VersionItem?>(owner);
+    }
+
+    public async Task<bool> ShowEmulatorScanAsync(EmulatorScanViewModel scan)
+    {
+        var window = new EmulatorScanWindow { DataContext = scan };
+        scan.CloseRequested += added => window.Close(added);
+        window.Opened += async (_, _) => await scan.ScanAsync();
+        return await window.ShowDialog<bool>(owner);
     }
 
     public async Task<bool> ShowKeysEditorAsync(KeysEditorViewModel editor)

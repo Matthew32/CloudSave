@@ -103,6 +103,13 @@
               <TextBlock Text="{l:T 'Sincronizar todo'}" />
             </StackPanel>
           </Button>
+          <Button Command="{Binding ScanEmulatorsCommand}" IsVisible="{Binding ShowSearch}"
+                  ToolTip.Tip="{l:T 'Busca las partidas de tus emuladores (RetroArch, PCSX2, Dolphin, PPSSPP, RPCS3…)'}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Classes="icon small" Data="{StaticResource IconGamepad}" />
+              <TextBlock Text="{l:T 'Emuladores'}" />
+            </StackPanel>
+          </Button>
           <Button Classes="accent" Command="{Binding AddCommand}" IsVisible="{Binding ShowSearch}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="icon small" Data="{StaticResource IconPlus}" />
@@ -261,13 +268,14 @@
 
                             <!-- Distintivo de estado -->
                             <Border Classes="badge" Classes.ok="{Binding IsSynced}" Classes.warn="{Binding IsConflict}"
-                                    Classes.error="{Binding IsError}"
+                                    Classes.error="{Binding IsError}" Classes.pending="{Binding IsPending}"
                                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
                               <StackPanel Orientation="Horizontal" Spacing="4">
                                 <Path Classes="icon" Data="{StaticResource IconCheck}" IsVisible="{Binding IsSynced}" />
                                 <Path Classes="icon" Data="{StaticResource IconAlert}" IsVisible="{Binding IsConflict}" />
                                 <Path Classes="icon" Data="{StaticResource IconClose}" IsVisible="{Binding IsError}" />
                                 <Path Classes="icon" Data="{StaticResource IconUpload}" IsVisible="{Binding IsNotUploaded}" />
+                                <Path Classes="icon" Data="{StaticResource IconSync}" IsVisible="{Binding IsPending}" />
                                 <TextBlock Text="{Binding BadgeText}" />
                               </StackPanel>
                             </Border>
@@ -341,7 +349,8 @@
                 <DataGridTemplateColumn.CellTemplate>
                   <DataTemplate DataType="vm:GameCardViewModel">
                     <Border Classes="badge" Classes.ok="{Binding IsSynced}" Classes.warn="{Binding IsConflict}"
-                            Classes.error="{Binding IsError}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0">
+                            Classes.error="{Binding IsError}" Classes.pending="{Binding IsPending}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0">
                       <TextBlock Text="{Binding BadgeText}" />
                     </Border>
                   </DataTemplate>
@@ -482,6 +491,29 @@
                         IsVisible="{Binding IsBackgroundEnabled}">
                   <SelectableTextBlock Text="{Binding WorkerLogHint}" FontFamily="monospace" TextWrapping="Wrap" />
                 </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icon" Data="{StaticResource IconGamepad}" />
+                  <TextBlock Classes="sectionTitle" Text="{l:T 'Emuladores'}" />
+                </StackPanel>
+                <TextBlock Classes="muted" TextWrapping="Wrap"
+                           Text="{l:T 'Dónde busca CloudSave las partidas de cada emulador. Tu archivo se suma a los emuladores de CloudSave: puedes añadir los tuyos, cambiar sus carpetas o quitarlos. Puedes guardarlo en tu propio repositorio y apuntar a él con la variable de entorno CLOUDSAVE_Emulators__ConfigFile.'}" />
+                <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Classes="muted" Text="{l:T 'Tu archivo'}" Margin="0,0,24,6" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding EmulatorConfigFile}" TextWrapping="Wrap" />
+                  <TextBlock Grid.Row="1" Classes="muted" Text="{l:T 'Estado'}" Margin="0,0,24,0" />
+                  <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding EmulatorStatusText}" TextWrapping="Wrap"
+                             Classes.error="{Binding HasEmulatorError}" />
+                </Grid>
+                <WrapPanel>
+                  <Button Content="{l:T 'Editar mi configuración'}" Command="{Binding OpenEmulatorConfigCommand}" Margin="0,0,8,6" />
+                  <Button Content="{l:T 'Ver la configuración de CloudSave'}" Command="{Binding ShowDefaultEmulatorConfigCommand}" Margin="0,0,8,6" />
+                  <Button Content="{l:T 'Recargar'}" Command="{Binding ReloadEmulatorsCommand}" Margin="0,0,8,6" />
+                </WrapPanel>
               </StackPanel>
             </Border>
 

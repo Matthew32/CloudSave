@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using CloudSave.Core.Localization;
 using CloudSave.Core.Configuration;
+using CloudSave.Core.Emulators;
 using CloudSave.Core.SaveLocations;
 using CloudSave.Core.Services;
 using CloudSave.Core.Sync;
@@ -32,6 +33,7 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly BackgroundSync _background;
     private readonly List<GameCardViewModel> _all = new();
     private DispatcherTimer? _statusTimer;
+    private EmulatorCatalog _catalog;
 
     public MainWindowViewModel(GameService games, CoverService covers, IDialogService dialogs,
         CloudSaveOptions options, SaveSyncService sync, SyncStatusStore status, UiSettings ui,
@@ -50,6 +52,7 @@ public partial class MainWindowViewModel : ObservableObject
         _languageIndex = Array.IndexOf(LanguageCodes, ui.Language) is var i and >= 0 ? i : 0;
         _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
+        _catalog = EmulatorCatalog.Load(options.Emulators);
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
 
@@ -110,9 +113,11 @@ public partial class MainWindowViewModel : ObservableObject
         var conflicts = _all.Count(g => g.IsConflict);
         var errors = _all.Count(g => g.IsError);
         var pending = _all.Count(g => g.IsNotUploaded);
+        var changed = _all.Count(g => g.IsPending);
         if (conflicts > 0) parts.Add(conflicts == 1 ? L.T("1 conflicto") : L.T($"{conflicts} conflictos"));
         if (errors > 0) parts.Add(errors == 1 ? L.T("1 con error") : L.T($"{errors} con error"));
         if (pending > 0) parts.Add(L.T($"{pending} sin subir"));
+        if (changed > 0) parts.Add(changed == 1 ? L.T("1 con cambios sin sincronizar") : L.T($"{changed} con cambios sin sincronizar"));
         Summary = string.Join(" · ", parts);
     }
 
@@ -120,7 +125,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectDriveCommand), nameof(DisconnectDriveCommand),
-        nameof(AddCommand), nameof(ResetAllCommand), nameof(SyncAllCommand), nameof(SyncCommand),
+        nameof(AddCommand), nameof(ScanEmulatorsCommand), nameof(ResetAllCommand), nameof(SyncAllCommand), nameof(SyncCommand),
         nameof(ForceUploadCommand), nameof(ForceDownloadCommand), nameof(SwitchAccountCommand))]
     private bool _isBusy;
 
@@ -295,6 +300,7 @@ public partial class MainWindowViewModel : ObservableObject
         UpdateSummary();
 
         _ = LoadCoversAsync(_all.Where(c => c.Cover == null).ToList());
+        _lastChangesCheck = DateTime.MinValue; // tarjetas nuevas: se vuelve a mirar si hay cambios
     }
 
     private async Task LoadCoversAsync(IReadOnlyList<GameCardViewModel> cards)
@@ -303,7 +309,7 @@ public partial class MainWindowViewModel : ObservableObject
         await Task.WhenAll(cards.Select(async card =>
         {
             await throttle.WaitAsync();
-            try { await card.LoadCoverAsync(_covers); } // nunca lanza
+            try { await card.LoadCoverAsync(_covers, _catalog.IgdbPlatforms(card.Platform)); } // nunca lanza
             finally { throttle.Release(); }
         }));
     }
@@ -321,7 +327,122 @@ public partial class MainWindowViewModel : ObservableObject
         UpdateSummary();
         WorkerLastSeen = _status.LastHeartbeatUtc;
         IsWorkerAlive = _status.IsWorkerAlive(WorkerAliveWindow);
+        if (DateTime.UtcNow - _lastChangesCheck > LocalChangesEvery) _ = RefreshLocalChangesAsync();
     }
+
+    // ---------------------------------------------------------------- Partidas cambiadas
+
+    private static readonly TimeSpan LocalChangesEvery = TimeSpan.FromSeconds(30);
+    private DateTime _lastChangesCheck = DateTime.MinValue;
+    private bool _checkingChanges;
+
+    /// <summary>
+    /// Mira (fuera del hilo de la interfaz) si la fecha o el tamaño de las partidas de cada
+    /// juego ha cambiado desde la última sincronización: así se ve qué juegos en modo manual
+    /// tienen partidas nuevas por subir.
+    /// </summary>
+    private async Task RefreshLocalChangesAsync()
+    {
+        if (_checkingChanges) return;
+        _checkingChanges = true;
+        _lastChangesCheck = DateTime.UtcNow;
+        try
+        {
+            var cards = _all.ToList();
+            var results = await Task.Run(() => cards.Select(c =>
+            {
+                try { return _sync.HasLocalChanges(c.Game) == true; }
+                catch (Exception) { return false; }
+            }).ToList());
+            for (var i = 0; i < cards.Count; i++)
+                cards[i].HasLocalChanges = results[i] && !cards[i].IsSyncing;
+            UpdateSummary();
+        }
+        finally
+        {
+            _checkingChanges = false;
+        }
+    }
+
+    // ---------------------------------------------------------------- Emuladores
+
+    public string EmulatorConfigFile => _catalog.UserFile;
+
+    public string EmulatorStatusText => _catalog.UserError is { } error
+        ? error
+        : _catalog.UserFileExists
+            ? L.T($"{_catalog.Emulators.Count} emuladores: los de CloudSave y los de tu archivo.")
+            : L.T($"{_catalog.Emulators.Count} emuladores de CloudSave. Crea tu archivo para añadir o cambiar los tuyos.");
+
+    public bool HasEmulatorError => _catalog.UserError != null;
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async Task ScanEmulatorsAsync()
+    {
+        _catalog = EmulatorCatalog.Load(_options.Emulators);
+        OnEmulatorCatalogChanged();
+        var existing = await _games.GetGamesAsync();
+        if (await _dialogs.ShowEmulatorScanAsync(new EmulatorScanViewModel(_games, _covers, _catalog, existing)))
+        {
+            IsDriveConnected = true; // añadir un juego conecta con Drive
+            await RefreshAsync();
+            _dialogs.Notify(L.T("Juegos añadidos"), L.T("Ya puedes sincronizar sus partidas."), NotificationType.Success);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenEmulatorConfig()
+    {
+        try
+        {
+            EmulatorCatalog.CreateUserTemplate(_catalog.UserFile);
+            OpenFile(_catalog.UserFile);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            _dialogs.Notify(L.T("Emuladores"), L.T($"No se ha podido abrir {_catalog.UserFile}: {e.Message}"), NotificationType.Warning);
+        }
+        OnEmulatorCatalogChanged();
+    }
+
+    /// <summary>Abre (en solo lectura, una copia en la caché) la configuración que trae CloudSave, como ejemplo.</summary>
+    [RelayCommand]
+    private void ShowDefaultEmulatorConfig()
+    {
+        try
+        {
+            var file = Path.Combine(AppPaths.CacheDir, "emulators.default.json");
+            File.WriteAllText(file, EmulatorCatalog.DefaultsText());
+            OpenFile(file);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            _dialogs.Notify(L.T("Emuladores"), e.Message, NotificationType.Warning);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ReloadEmulatorsAsync()
+    {
+        _options.Reload();
+        _catalog = EmulatorCatalog.Load(_options.Emulators);
+        OnEmulatorCatalogChanged();
+        if (_catalog.UserError is { } error)
+            await _dialogs.ShowMessageAsync(L.T("Tu configuración de emuladores tiene un error"),
+                error + "\n\n" + L.T("Mientras tanto se usan solo los emuladores de CloudSave."));
+        else
+            _dialogs.Notify(L.T("Emuladores"), EmulatorStatusText, NotificationType.Success);
+    }
+
+    private void OnEmulatorCatalogChanged()
+    {
+        OnPropertyChanged(nameof(EmulatorConfigFile));
+        OnPropertyChanged(nameof(EmulatorStatusText));
+        OnPropertyChanged(nameof(HasEmulatorError));
+    }
+
+    private static void OpenFile(string path) =>
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
 
     [RelayCommand]
     private async Task RefreshAsync()
@@ -636,7 +757,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         if (editor.IgdbChanged)
             foreach (var card in _all.Where(c => c.Cover == null))
-                _ = card.LoadCoverAsync(_covers);
+                _ = card.LoadCoverAsync(_covers, _catalog.IgdbPlatforms(card.Platform));
 
         RestartWorker();
     }
