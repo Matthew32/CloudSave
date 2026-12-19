@@ -28,10 +28,35 @@ de la de IGDB, cámbiala en Twitch y actualiza el secreto `CLOUDSAVE_APPSETTINGS
 | `src/CloudSave.Core` | Base de datos (EF Core + SQLite), Google Drive, IGDB y la lógica de sincronización |
 | `src/CloudSave.Core/SaveLocations` | Carpeta de partidas propuesta con el [manifiesto de Ludusavi](https://github.com/mtkennerly/ludusavi-manifest) (MIT; datos de PCGamingWiki): se descarga y se guarda un resumen en la caché |
 | `src/CloudSave.Worker` | Servicio en segundo plano (`CloudSave --worker`) |
-| `src/CloudSave.Desktop` | Interfaz (Avalonia) y punto de entrada del programa |
+| `src/CloudSave.Desktop` | Interfaz (Avalonia) y punto de entrada del programa; estilos en `Styles/`, fuentes en `Assets/Fonts/` |
 | `tests/CloudSave.Core.Tests` | Pruebas (xUnit) |
 | `packaging/` | AppImage (`linux/build-appimage.sh`), instalador de Windows (`windows/cloudsave.iss`, Inno Setup) y app de macOS (`macos/build-app.sh`) |
 | `docs/` | Web y política de privacidad (GitHub Pages) |
+
+## Interfaz
+
+La interfaz es Avalonia con el tema Fluent y un estilo propio encima:
+
+- **Colores:** [`App.axaml`](src/CloudSave.Desktop/App.axaml) tiene un diccionario para el tema claro
+  («día») y otro para el oscuro («noche»), con las mismas claves (`PageBrush`, `OutlineBrush`,
+  `HardShadow`, `LcdBrush`…). Usa `{DynamicResource …}` para lo que cambia con el tema; también se
+  redefinen ahí los colores de los botones de Fluent (`ButtonBackground`, `AccentButtonBackground`…).
+- **Estilos y animaciones:** [`Styles/AppStyles.axaml`](src/CloudSave.Desktop/Styles/AppStyles.axaml),
+  por clases (`panel`, `badge`, `page`, `memoryCard`, `lcd`, `orb`…). Las animaciones de entrada van en
+  `Style.Animations` de un selector como `.page[IsVisible=True]`, así se repiten cada vez que aparece el
+  control.
+- **Cuidado con las transformaciones:** un control con una animación de `TranslateTransform`,
+  `RotateTransform` o `ScaleTransform` no puede tener además un `RenderTransform` fijo en su estilo
+  (p. ej. `rotate(-4deg)`): Avalonia no anima nada y no da error. Pon el giro fijo en el control de fuera.
+- **Iconos:** trazos de 24×24 en [`Styles/Icons.axaml`](src/CloudSave.Desktop/Styles/Icons.axaml)
+  (adaptados de Lucide, ISC), con `<Path Classes="icon" Data="{StaticResource IconX}" />`.
+- **Fuentes:** en `Assets/Fonts`, cada una con su licencia: `TagFont` (Permanent Marker) para títulos,
+  `BlockFont` (Bungee) para distintivos y `PixelFont` (VT323) para la pantalla de la tarjeta. Si añades
+  una, incluye su licencia y comprueba que permite distribuirla con el programa.
+- **Tarjeta de memoria:** [`MemoryCardViewModel`](src/CloudSave.Desktop/ViewModels/MemoryCardViewModel.cs)
+  refresca sus tres pantallas cada segundo y pasa a la siguiente cada 8 s.
+- **Estilo propio:** está inspirado en la época, pero no usa logotipos, nombres, personajes ni gráficos
+  de otras marcas o juegos. Mantenlo así.
 
 ## Idiomas
 

@@ -167,6 +167,20 @@ The **“Backlog”** page turns your to-play list into a game:
 The backlog is saved in `backlog.json`, in your settings folder (or wherever
 `CLOUDSAVE_Backlog__File` says).
 
+## Look and feel
+
+CloudSave has an early-2000s street style: bright colours, thick sticker-like outlines, graffiti
+lettering and animations (pages slide in, covers twist when you hover them, warnings that need you
+bounce).
+
+- **Day and night in one click:** the “Night mode” / “Day mode” button in the sidebar switches the theme
+  straight away. Until you use it, CloudSave follows your system theme; you can also choose it in
+  Settings → “Appearance”.
+- **Memory card:** at the bottom of the sidebar there's a card with a little screen that shows, every
+  8 seconds, how many saves are synced, your main backlog game with its hours, and a clock. Click the
+  screen or press **A** (next) or **B** (previous) to change screens. The light turns green and blinks
+  when everything is synced.
+
 ## Where does my game keep its saves?
 
 Every game keeps its saves somewhere different. When you add a game, CloudSave looks up its folder in
@@ -261,3 +275,7 @@ How to build it, the code structure and how to publish a release (in Spanish): [
 
 CloudSave is free software under the [MIT](LICENSE) license: you can use, copy, modify and distribute
 it, also in other projects, as long as you keep the copyright notice and the license.
+
+The bundled fonts have their own free licences, next to them in `src/CloudSave.Desktop/Assets/Fonts`:
+Permanent Marker (Apache 2.0), Bungee and VT323 (SIL OFL 1.1). The icons are adapted from
+[Lucide](https://lucide.dev) (ISC).

@@ -168,6 +168,20 @@ La página **«Backlog»** convierte tu lista de pendientes en un juego:
 El backlog se guarda en `backlog.json`, en tu carpeta de configuración (o donde diga
 `CLOUDSAVE_Backlog__File`).
 
+## Aspecto
+
+CloudSave tiene un estilo callejero de principios de los 2000: colores vivos, contornos gruesos como
+pegatinas, letras de grafiti y animaciones (las páginas entran deslizándose, las portadas se tuercen al
+pasar el ratón, los avisos que te necesitan botan).
+
+- **Día y noche con un clic:** el botón «Modo noche» / «Modo día» de la barra lateral cambia el tema al
+  momento. Hasta que lo usas, CloudSave sigue el tema del sistema; también puedes elegirlo en Ajustes →
+  «Apariencia».
+- **Tarjeta de memoria:** abajo en la barra lateral hay una tarjeta con una pantallita que enseña, cada
+  8 segundos, cuántas partidas están al día, tu juego principal del backlog con sus horas y un reloj.
+  Haz clic en la pantalla o pulsa **A** (siguiente) o **B** (anterior) para cambiar de pantalla. El
+  piloto se pone verde y parpadea cuando todo está sincronizado.
+
 ## Dónde guarda las partidas mi juego
 
 Cada juego guarda sus partidas en un sitio distinto. Al añadir un juego, CloudSave busca su carpeta en
@@ -261,3 +275,7 @@ Cómo compilar, la estructura del código y cómo publicar una versión: [DESARR
 
 CloudSave es software libre con licencia [MIT](LICENSE): puedes usarlo, copiarlo, modificarlo y
 distribuirlo, también en otros proyectos, siempre que mantengas el aviso de copyright y la licencia.
+
+Las fuentes incluidas tienen su propia licencia libre, junto a ellas en
+`src/CloudSave.Desktop/Assets/Fonts`: Permanent Marker (Apache 2.0), Bungee y VT323 (SIL OFL 1.1).
+Los iconos están adaptados de [Lucide](https://lucide.dev) (ISC).
