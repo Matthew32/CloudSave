@@ -63,6 +63,64 @@
           </StackPanel>
         </Border>
 
+        <!-- Tarjeta de memoria con pantallita: partidas, juego principal y reloj -->
+        <Border DockPanel.Dock="Bottom" Classes="memoryCard" Margin="0,0,0,14"
+                DataContext="{Binding MemoryCard}" x:DataType="vm:MemoryCardViewModel">
+          <StackPanel Spacing="8">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Classes="cardLabel" Text="CLOUD·CARD" />
+              <Ellipse Classes="led" Classes.on="{Binding SavesAllGood}" HorizontalAlignment="Left" />
+            </DockPanel>
+
+            <!-- Pantalla: un clic pasa a la siguiente -->
+            <Button Classes="lcdButton" Command="{Binding NextCommand}"
+                    ToolTip.Tip="{l:T 'Tarjeta de memoria: haz clic para cambiar de pantalla'}">
+              <Border Classes="lcd">
+                <Panel>
+                  <!-- Partidas -->
+                  <StackPanel Classes="lcdPage" IsVisible="{Binding IsSavesPage}" Spacing="0">
+                    <DockPanel>
+                      <Path Classes="icon lcdIcon float" DockPanel.Dock="Right" Data="{StaticResource IconCloud}" />
+                      <TextBlock Classes="lcdSmall" Text="{l:T 'PARTIDAS'}" />
+                    </DockPanel>
+                    <TextBlock Classes="lcdBig" Text="{Binding SavesCount}" />
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock Classes="lcdSmall" Text="{Binding SavesStatus}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                      <TextBlock Classes="lcdSmall cursor" Text="_" />
+                    </StackPanel>
+                  </StackPanel>
+                  <!-- Juego principal -->
+                  <StackPanel Classes="lcdPage" IsVisible="{Binding IsPlayingPage}" Spacing="2">
+                    <DockPanel>
+                      <Path Classes="icon lcdIcon wiggle" DockPanel.Dock="Right" Data="{StaticResource IconTrophy}" />
+                      <TextBlock Classes="lcdSmall" Text="{l:T 'JUGANDO'}" />
+                    </DockPanel>
+                    <TextBlock Classes="lcdMid" Text="{Binding MainGameName}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="lcdSmall" Text="{Binding MainGameHours}" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding HasMainGame}" />
+                    <ProgressBar Classes="lcdBar" Value="{Binding MainGameProgress}" Maximum="1" IsVisible="{Binding HasMainGame}" />
+                  </StackPanel>
+                  <!-- Reloj -->
+                  <StackPanel Classes="lcdPage" IsVisible="{Binding IsClockPage}" Spacing="0">
+                    <TextBlock Classes="lcdSmall" Text="{l:T 'RELOJ'}" />
+                    <TextBlock Classes="lcdBig" Text="{Binding Clock}" />
+                    <TextBlock Classes="lcdSmall" Text="{Binding Date}" />
+                  </StackPanel>
+                </Panel>
+              </Border>
+            </Button>
+
+            <!-- Mandos: cruceta de adorno y botones B (atrás) y A (adelante) -->
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Classes="cardKey" Content="B" Command="{Binding PreviousCommand}" />
+                <Button Classes="cardKey" Content="A" Command="{Binding NextCommand}" Margin="0,-6,0,6" />
+              </StackPanel>
+              <Path Classes="dpad" Data="M8 0 H16 V8 H24 V16 H16 V24 H8 V16 H0 V8 H8 Z" HorizontalAlignment="Left" />
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
         <!-- Día / noche con un clic -->
         <Button DockPanel.Dock="Bottom" Classes="big" Margin="0,0,0,14" HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center" Command="{Binding ToggleThemeCommand}"
@@ -77,25 +135,25 @@
         <ListBox Classes="nav" SelectedIndex="{Binding SelectedPage}">
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
-              <Path Classes="icon" Data="{StaticResource IconLibrary}" />
+              <Border Classes="orb blue"><Path Classes="icon small" Data="{StaticResource IconLibrary}" /></Border>
               <TextBlock Text="{l:T 'Biblioteca'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
-              <Path Classes="icon" Data="{StaticResource IconList}" />
+              <Border Classes="orb orange"><Path Classes="icon small" Data="{StaticResource IconList}" /></Border>
               <TextBlock Text="{l:T 'Lista'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
-              <Path Classes="icon" Data="{StaticResource IconTrophy}" />
+              <Border Classes="orb pink"><Path Classes="icon small" Data="{StaticResource IconTrophy}" /></Border>
               <TextBlock Text="{l:T 'Backlog'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
           <ListBoxItem>
             <StackPanel Orientation="Horizontal" Spacing="12">
-              <Path Classes="icon" Data="{StaticResource IconSettings}" />
+              <Border Classes="orb lime"><Path Classes="icon small" Data="{StaticResource IconSettings}" /></Border>
               <TextBlock Text="{l:T 'Ajustes'}" VerticalAlignment="Center" />
             </StackPanel>
           </ListBoxItem>
@@ -803,5 +861,21 @@
         </ScrollViewer>
       </Panel>
     </DockPanel>
+
+    <!-- Animación de arranque: no bloquea los clics y desaparece sola -->
+    <Border Grid.ColumnSpan="2" Classes="boot" IsHitTestVisible="False" Background="{DynamicResource PageBrush}">
+      <Panel>
+        <Ellipse Classes="ring r1" Width="160" Height="160" Stroke="#FF5A1F" />
+        <Ellipse Classes="ring r2" Width="160" Height="160" Stroke="#FF2D95" />
+        <Ellipse Classes="ring r3" Width="160" Height="160" Stroke="#1D4DFF" />
+        <StackPanel Classes="bootLogo" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+          <Border Width="96" Height="96" CornerRadius="24" Background="{StaticResource BrandGradient}"
+                  BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="3" HorizontalAlignment="Center">
+            <Path Classes="icon" Data="{StaticResource IconCloud}" Stroke="White" Width="52" Height="52" StrokeThickness="2.5" />
+          </Border>
+          <TextBlock Text="CloudSave" Classes="logoText" FontSize="44" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+    </Border>
   </Grid>
 </Window>

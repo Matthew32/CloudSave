@@ -14,6 +14,7 @@
       <!-- Letras: grafiti para títulos, bloque para distintivos (con japonés de reserva) -->
       <FontFamily x:Key="TagFont">avares://CloudSave/Assets/Fonts#Permanent Marker</FontFamily>
       <FontFamily x:Key="BlockFont">avares://CloudSave/Assets/Fonts#Bungee</FontFamily>
+      <FontFamily x:Key="PixelFont">avares://CloudSave/Assets/Fonts#VT323</FontFamily>
 
       <ResourceDictionary.ThemeDictionaries>
         <!-- Día -->
@@ -37,6 +38,14 @@
           <SolidColorBrush x:Key="SplatBrushC" Color="#2EFF2D95" />
           <BoxShadows x:Key="HardShadow">5 5 0 0 #121212</BoxShadows>
           <BoxShadows x:Key="HardShadowSmall">3 3 0 0 #121212</BoxShadows>
+          <!-- Tarjeta de memoria: carcasa blanca y pantalla verde -->
+          <LinearGradientBrush x:Key="CardShellBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0" Color="#FAFAFD" />
+            <GradientStop Offset="1" Color="#CFD2DD" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="CardLabelBrush" Color="#3A3F55" />
+          <SolidColorBrush x:Key="LcdBrush" Color="#A7BC8E" />
+          <SolidColorBrush x:Key="LcdInkBrush" Color="#1E2A14" />
 
           <!-- Botones de Fluent -->
           <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF" />
@@ -80,6 +89,14 @@
           <SolidColorBrush x:Key="SplatBrushC" Color="#2EB6FF1A" />
           <BoxShadows x:Key="HardShadow">5 5 0 0 #FF2D95</BoxShadows>
           <BoxShadows x:Key="HardShadowSmall">3 3 0 0 #00D1FF</BoxShadows>
+          <!-- Tarjeta de memoria: carcasa ahumada y pantalla azul encendida -->
+          <LinearGradientBrush x:Key="CardShellBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+            <GradientStop Offset="0" Color="#3E3B57" />
+            <GradientStop Offset="1" Color="#24223A" />
+          </LinearGradientBrush>
+          <SolidColorBrush x:Key="CardLabelBrush" Color="#C9C4E8" />
+          <SolidColorBrush x:Key="LcdBrush" Color="#0F2B3A" />
+          <SolidColorBrush x:Key="LcdInkBrush" Color="#7DF9FF" />
 
           <SolidColorBrush x:Key="ButtonBackground" Color="#262338" />
           <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#332E4D" />

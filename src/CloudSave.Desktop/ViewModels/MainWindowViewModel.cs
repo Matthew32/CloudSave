@@ -58,6 +58,7 @@ public partial class MainWindowViewModel : ObservableObject
             app.ActualThemeVariantChanged += (_, _) => ThemeShown();
         _catalog = EmulatorCatalog.Load(options.Emulators);
         Backlog = new BacklogViewModel(BacklogService.DefaultFile(options.Backlog), covers, () => _catalog, _ra, dialogs);
+        MemoryCard = new MemoryCardViewModel(() => _all, () => IsDriveConnected, Backlog);
         _raUser = _ra.Account?.User ?? "";
         _games.Drive.LoginUrlReady = url => Dispatcher.UIThread.Post(() => LoginUrl = url);
     }
@@ -330,8 +331,12 @@ public partial class MainWindowViewModel : ObservableObject
 
     // ---------------------------------------------------------------- Carga
 
+    /// <summary>Tarjeta de memoria con pantallita de la barra lateral.</summary>
+    public MemoryCardViewModel MemoryCard { get; }
+
     public async Task InitializeAsync()
     {
+        MemoryCard.Start();
         await RunAsync(L.T("Cargando…"), async () =>
         {
             await _games.InitializeAsync();

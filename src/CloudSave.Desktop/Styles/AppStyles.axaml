@@ -491,4 +491,252 @@
       </Animation>
     </Style.Animations>
   </Style>
+  <!-- ================================================================ Esferas de la navegación -->
+  <!-- Cada opción tiene su bola brillante de color; la elegida da una vuelta -->
+  <Style Selector="Border.orb">
+    <Setter Property="Width" Value="30" />
+    <Setter Property="Height" Value="30" />
+    <Setter Property="CornerRadius" Value="15" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{StaticResource InkBrush}" />
+  </Style>
+  <Style Selector="Border.orb Path.icon, ListBox.nav ListBoxItem Border.orb Path.icon, ListBox.nav ListBoxItem:selected Border.orb Path.icon">
+    <Setter Property="Stroke" Value="{StaticResource InkBrush}" />
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.orb.blue">
+    <Setter Property="Background">
+      <RadialGradientBrush GradientOrigin="30%,25%" Center="40%,35%">
+        <GradientStop Offset="0" Color="#FFFFFF" />
+        <GradientStop Offset="0.3" Color="#7FD8FF" />
+        <GradientStop Offset="1" Color="#1D7BFF" />
+      </RadialGradientBrush>
+    </Setter>
+  </Style>
+  <Style Selector="Border.orb.orange">
+    <Setter Property="Background">
+      <RadialGradientBrush GradientOrigin="30%,25%" Center="40%,35%">
+        <GradientStop Offset="0" Color="#FFFFFF" />
+        <GradientStop Offset="0.3" Color="#FFC27A" />
+        <GradientStop Offset="1" Color="#FF5A1F" />
+      </RadialGradientBrush>
+    </Setter>
+  </Style>
+  <Style Selector="Border.orb.pink">
+    <Setter Property="Background">
+      <RadialGradientBrush GradientOrigin="30%,25%" Center="40%,35%">
+        <GradientStop Offset="0" Color="#FFFFFF" />
+        <GradientStop Offset="0.3" Color="#FF9AD0" />
+        <GradientStop Offset="1" Color="#FF2D95" />
+      </RadialGradientBrush>
+    </Setter>
+  </Style>
+  <Style Selector="Border.orb.lime">
+    <Setter Property="Background">
+      <RadialGradientBrush GradientOrigin="30%,25%" Center="40%,35%">
+        <GradientStop Offset="0" Color="#FFFFFF" />
+        <GradientStop Offset="0.3" Color="#E2FF8A" />
+        <GradientStop Offset="1" Color="#62C400" />
+      </RadialGradientBrush>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected Border.orb">
+    <Style.Animations>
+      <Animation Duration="0:0:0.6" Easing="BackEaseOut">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="-200" /><Setter Property="ScaleTransform.ScaleX" Value="0.6" /><Setter Property="ScaleTransform.ScaleY" Value="0.6" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="0" /><Setter Property="ScaleTransform.ScaleX" Value="1" /><Setter Property="ScaleTransform.ScaleY" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- ================================================================ Tarjeta de memoria -->
+  <Style Selector="Border.memoryCard">
+    <Setter Property="Background" Value="{DynamicResource CardShellBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="CornerRadius" Value="14,14,30,30" />
+    <Setter Property="Padding" Value="12,10,12,16" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadow}" />
+  </Style>
+  <Style Selector="Border.memoryCard TextBlock.cardLabel">
+    <Setter Property="FontFamily" Value="{StaticResource BlockFont}" />
+    <Setter Property="FontSize" Value="10" />
+    <Setter Property="Foreground" Value="{DynamicResource CardLabelBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <!-- Piloto: rojo; verde y parpadeando cuando todo está al día -->
+  <Style Selector="Ellipse.led">
+    <Setter Property="Width" Value="9" />
+    <Setter Property="Height" Value="9" />
+    <Setter Property="Fill" Value="#E8202A" />
+    <Setter Property="Stroke" Value="{StaticResource InkBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+  </Style>
+  <Style Selector="Ellipse.led.on">
+    <Setter Property="Fill" Value="#38E05A" />
+    <Style.Animations>
+      <Animation Duration="0:0:1.6" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="85%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="90%"><Setter Property="Opacity" Value="0.2" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <!-- La pantalla es un botón sin aspecto de botón -->
+  <Style Selector="Button.lcdButton">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="FontStyle" Value="Normal" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="Button.lcdButton /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.lcdButton:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.lcdButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+  </Style>
+  <Style Selector="Button.lcdButton:pointerover">
+    <Setter Property="RenderTransform" Value="none" />
+  </Style>
+  <Style Selector="Button.lcdButton:pressed">
+    <Setter Property="RenderTransform" Value="scale(0.97)" />
+  </Style>
+  <Style Selector="Border.lcd">
+    <Setter Property="Background" Value="{DynamicResource LcdBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource InkBrush}" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="MinHeight" Value="104" />
+    <Setter Property="BoxShadow" Value="inset 2 2 0 0 #40000000" />
+  </Style>
+  <Style Selector="Border.lcd TextBlock, Border.sidebar Border.lcd TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource PixelFont}" />
+    <Setter Property="Foreground" Value="{DynamicResource LcdInkBrush}" />
+    <Setter Property="FontStyle" Value="Normal" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="TextBlock.lcdSmall">
+    <Setter Property="FontSize" Value="17" />
+  </Style>
+  <Style Selector="TextBlock.lcdMid">
+    <Setter Property="FontSize" Value="22" />
+  </Style>
+  <Style Selector="TextBlock.lcdBig">
+    <Setter Property="FontSize" Value="44" />
+    <Setter Property="Margin" Value="0,-6,0,-6" />
+  </Style>
+  <Style Selector="Path.icon.lcdIcon, Border.sidebar Path.icon.lcdIcon">
+    <Setter Property="Stroke" Value="{DynamicResource LcdInkBrush}" />
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+  <!-- Cursor que parpadea, como en una pantalla de cristal líquido -->
+  <Style Selector="TextBlock.cursor">
+    <Style.Animations>
+      <Animation Duration="0:0:1" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="49%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <!-- Al cambiar de pantalla: parpadeo y pequeño salto -->
+  <Style Selector="StackPanel.lcdPage[IsVisible=True]">
+    <Style.Animations>
+      <Animation Duration="0:0:0.3">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0" /><Setter Property="TranslateTransform.X" Value="10" /></KeyFrame>
+        <KeyFrame Cue="30%"><Setter Property="Opacity" Value="0.8" /><Setter Property="TranslateTransform.X" Value="10" /></KeyFrame>
+        <KeyFrame Cue="45%"><Setter Property="Opacity" Value="0.2" /><Setter Property="TranslateTransform.X" Value="4" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /><Setter Property="TranslateTransform.X" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="ProgressBar.lcdBar">
+    <Setter Property="Foreground" Value="{DynamicResource LcdInkBrush}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LcdInkBrush}" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="MinHeight" Value="9" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+  </Style>
+  <!-- Botones A y B de la tarjeta -->
+  <Style Selector="Button.cardKey">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="FontFamily" Value="{StaticResource BlockFont}" />
+    <Setter Property="FontStyle" Value="Normal" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.dpad">
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="Fill" Value="{DynamicResource CardLabelBrush}" />
+    <Setter Property="Stroke" Value="{StaticResource InkBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- ================================================================ Arranque -->
+  <!-- Anillos de colores que se abren, el logo salta y todo se desvanece en 2 s -->
+  <Style Selector="Border.boot">
+    <Style.Animations>
+      <Animation Duration="0:0:2.2" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="72%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Ellipse.ring">
+    <Setter Property="StrokeThickness" Value="8" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Ellipse.ring.r1">
+    <Style.Animations>
+      <Animation Duration="0:0:1.2" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="0.2" /><Setter Property="ScaleTransform.ScaleY" Value="0.2" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0" /><Setter Property="ScaleTransform.ScaleX" Value="5" /><Setter Property="ScaleTransform.ScaleY" Value="5" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Ellipse.ring.r2">
+    <Style.Animations>
+      <Animation Duration="0:0:1.2" Delay="0:0:0.2" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="0.2" /><Setter Property="ScaleTransform.ScaleY" Value="0.2" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0" /><Setter Property="ScaleTransform.ScaleX" Value="5" /><Setter Property="ScaleTransform.ScaleY" Value="5" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Ellipse.ring.r3">
+    <Style.Animations>
+      <Animation Duration="0:0:1.2" Delay="0:0:0.4" Easing="CubicEaseOut" FillMode="Forward">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /><Setter Property="ScaleTransform.ScaleX" Value="0.2" /><Setter Property="ScaleTransform.ScaleY" Value="0.2" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0" /><Setter Property="ScaleTransform.ScaleX" Value="5" /><Setter Property="ScaleTransform.ScaleY" Value="5" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.bootLogo">
+    <Style.Animations>
+      <Animation Duration="0:0:0.8" Easing="BackEaseOut">
+        <KeyFrame Cue="0%"><Setter Property="ScaleTransform.ScaleX" Value="0.2" /><Setter Property="ScaleTransform.ScaleY" Value="0.2" /><Setter Property="RotateTransform.Angle" Value="-25" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="ScaleTransform.ScaleX" Value="1" /><Setter Property="ScaleTransform.ScaleY" Value="1" /><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
 </Styles>

@@ -466,5 +466,14 @@
   "RetroAchievements no conoce ese juego. Revisa su número.": "RetroAchievements doesn't know that game. Check its number.",
   "Modo día": "Day mode",
   "Modo noche": "Night mode",
-  "Cambia entre el tema claro y el oscuro": "Switch between the light and dark theme"
+  "Cambia entre el tema claro y el oscuro": "Switch between the light and dark theme",
+  "PARTIDAS": "SAVES",
+  "SIN DRIVE": "NO DRIVE",
+  "SIN PARTIDAS": "NO SAVES",
+  "TODO AL DÍA": "ALL SYNCED",
+  "{0} POR SINCRONIZAR": "{0} TO SYNC",
+  "JUGANDO": "PLAYING",
+  "SIN JUEGO PRINCIPAL": "NO MAIN GAME",
+  "RELOJ": "CLOCK",
+  "Tarjeta de memoria: haz clic para cambiar de pantalla": "Memory card: click to change the screen"
 }
