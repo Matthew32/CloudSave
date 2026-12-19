@@ -463,5 +463,8 @@
   "RetroAchievements ha devuelto una respuesta que no se entiende.": "RetroAchievements returned a response that can't be read.",
   "RetroAchievements ha respondido con un error ({0}).": "RetroAchievements answered with an error ({0}).",
   "RetroAchievements no acepta tu usuario o tu clave. Revísalos en Ajustes.": "RetroAchievements doesn't accept your username or key. Check them in Settings.",
-  "RetroAchievements no conoce ese juego. Revisa su número.": "RetroAchievements doesn't know that game. Check its number."
+  "RetroAchievements no conoce ese juego. Revisa su número.": "RetroAchievements doesn't know that game. Check its number.",
+  "Modo día": "Day mode",
+  "Modo noche": "Night mode",
+  "Cambia entre el tema claro y el oscuro": "Switch between the light and dark theme"
 }

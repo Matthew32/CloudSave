@@ -1,213 +1,330 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-  <!-- Iconos: trazo redondeado del color del texto del control que los contiene -->
+  <!-- ================================================================ Iconos -->
   <Style Selector="Path.icon">
     <Setter Property="Width" Value="18" />
     <Setter Property="Height" Value="18" />
     <Setter Property="Stretch" Value="Uniform" />
-    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="StrokeThickness" Value="2.5" />
     <Setter Property="StrokeLineCap" Value="Round" />
     <Setter Property="StrokeJoin" Value="Round" />
     <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
-  <!-- Color del icono según dónde esté -->
   <Style Selector="Button.accent Path.icon, Button.danger Path.icon">
     <Setter Property="Stroke" Value="White" />
   </Style>
   <Style Selector="Button:disabled Path.icon">
     <Setter Property="Opacity" Value="0.4" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem:selected Path.icon">
-    <Setter Property="Stroke" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-  </Style>
   <Style Selector="Path.icon.small">
     <Setter Property="Width" Value="14" />
     <Setter Property="Height" Value="14" />
   </Style>
   <Style Selector="Path.icon.large">
-    <Setter Property="Width" Value="48" />
-    <Setter Property="Height" Value="48" />
-    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="Width" Value="56" />
+    <Setter Property="Height" Value="56" />
+    <Setter Property="StrokeThickness" Value="2" />
   </Style>
 
-  <!-- Textos -->
+  <!-- ================================================================ Letras -->
+  <!-- Título de página: letras de grafiti, inclinadas, con una sombra de color detrás -->
   <Style Selector="TextBlock.pageTitle">
-    <Setter Property="FontSize" Value="28" />
-    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontFamily" Value="{StaticResource TagFont}" />
+    <Setter Property="FontSize" Value="34" />
+    <Setter Property="RenderTransform" Value="rotate(-2deg)" />
+  </Style>
+  <Style Selector="TextBlock.pageTitle.shadow">
+    <Setter Property="Foreground" Value="{DynamicResource TitleShadowBrush}" />
+    <Setter Property="RenderTransform" Value="rotate(-2deg) translate(3px, 3px)" />
   </Style>
   <Style Selector="TextBlock.muted, SelectableTextBlock.muted">
     <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
   </Style>
   <Style Selector="TextBlock.sectionTitle">
-    <Setter Property="FontSize" Value="16" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="FontStyle" Value="Italic" />
+  </Style>
+  <Style Selector="TextBlock.tag">
+    <Setter Property="FontFamily" Value="{StaticResource TagFont}" />
   </Style>
 
-  <!-- Navegación lateral -->
+  <!-- ================================================================ Barra lateral -->
+  <Style Selector="Border.sidebar">
+    <Setter Property="Background" Value="{DynamicResource SidebarBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,3,0" />
+  </Style>
+  <Style Selector="Border.sidebar TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
+  </Style>
+  <Style Selector="Border.sidebar Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource SidebarTextBrush}" />
+  </Style>
+  <!-- El panel de estado de abajo es una tarjeta normal: texto del tema -->
+  <Style Selector="Border.sidebar Border.panel TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+  </Style>
+  <Style Selector="Border.sidebar Border.panel TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+  </Style>
+  <Style Selector="Border.sidebar Button.accent TextBlock">
+    <Setter Property="Foreground" Value="White" />
+  </Style>
+  <Style Selector="Border.sidebar Button.accent Path.icon">
+    <Setter Property="Stroke" Value="White" />
+  </Style>
+  <Style Selector="TextBlock.logoText">
+    <Setter Property="FontFamily" Value="{StaticResource TagFont}" />
+    <Setter Property="FontSize" Value="24" />
+    <Setter Property="RenderTransform" Value="rotate(-4deg)" />
+  </Style>
+
+  <!-- Logo: pegatina que gira un poco al pasar el ratón -->
+  <Style Selector="Border.logo">
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadowSmall}" />
+    <Setter Property="RenderTransform" Value="rotate(-8deg)" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.3" Easing="BackEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.logo:pointerover">
+    <Setter Property="RenderTransform" Value="rotate(8deg) scale(1.1)" />
+  </Style>
+
+  <!-- Navegación: la opción elegida es un bloque amarillo inclinado con sombra dura -->
   <Style Selector="ListBox.nav">
     <Setter Property="Background" Value="Transparent" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem">
     <Setter Property="Padding" Value="14,11" />
-    <Setter Property="Margin" Value="0,3" />
-    <Setter Property="CornerRadius" Value="12" />
-    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Margin" Value="0,4" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Transitions">
       <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="BackEaseOut" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="ListBox.nav ListBoxItem /template/ ContentPresenter">
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Background" Duration="0:0:0.18" />
+        <BrushTransition Property="Background" Duration="0:0:0.15" />
       </Transitions>
     </Setter>
   </Style>
+  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
+  </Style>
   <Style Selector="ListBox.nav ListBoxItem:pointerover">
-    <Setter Property="RenderTransform" Value="translateX(3px)" />
+    <Setter Property="RenderTransform" Value="translateX(4px) skewX(-6deg)" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BoxShadow" Value="4 4 0 0 #000000" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected">
+    <Setter Property="RenderTransform" Value="skewX(-8deg) translateX(6px)" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource NavSelectedTextBrush}" />
+  </Style>
+  <Style Selector="ListBox.nav ListBoxItem:selected Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource NavSelectedTextBrush}" />
   </Style>
   <Style Selector="ListBox.nav ListBoxItem Path.icon">
     <Setter Property="Width" Value="20" />
     <Setter Property="Height" Value="20" />
   </Style>
-  <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NavHoverBrush}" />
-  </Style>
-  <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource NavSelectedBrush}" />
-  </Style>
-  <Style Selector="ListBox.nav ListBoxItem:selected">
-    <Setter Property="Foreground" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-  </Style>
 
-  <!-- Botones: con icono, sin fondo (barra) y redondos (sobre portadas) -->
+  <!-- ================================================================ Botones -->
+  <!-- Contorno grueso y sombra dura: al pulsar, el botón «se aplasta» contra su sombra -->
   <Style Selector="Button">
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="6" />
     <Setter Property="Padding" Value="14,8" />
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontStyle" Value="Italic" />
     <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Transitions">
       <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.1" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadowSmall}" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.1" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Button:pointerover">
-    <Setter Property="RenderTransform" Value="translateY(-1px)" />
+    <Setter Property="RenderTransform" Value="translate(-1px, -2px) rotate(-1deg)" />
   </Style>
   <Style Selector="Button:pressed">
-    <Setter Property="RenderTransform" Value="scale(0.95)" />
+    <Setter Property="RenderTransform" Value="translate(3px, 3px)" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
   </Style>
   <!-- Acción principal: grande y fácil de ver -->
   <Style Selector="Button.big">
-    <Setter Property="Padding" Value="18,10" />
-    <Setter Property="FontSize" Value="15" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="20,11" />
+    <Setter Property="FontSize" Value="16" />
+    <Setter Property="FontWeight" Value="Black" />
   </Style>
-  <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BoxShadow" Value="0 4 12 0 #405B5BEF" />
+  <Style Selector="Button.big /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadow}" />
   </Style>
-  <!-- Temporizador en marcha: late -->
-  <Style Selector="Button.running">
-    <Style.Animations>
-      <Animation Duration="0:0:1.2" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.72" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
+  <Style Selector="Button.big:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
   </Style>
   <Style Selector="Button.ghost">
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
+  <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="0 0 0 0 #00000000" />
+  </Style>
+  <!-- Botones redondos sobre las portadas -->
   <Style Selector="Button.round">
-    <Setter Property="Width" Value="34" />
-    <Setter Property="Height" Value="34" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="36" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="CornerRadius" Value="17" />
+    <Setter Property="CornerRadius" Value="18" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
-    <Setter Property="Background" Value="#E6FFFFFF" />
-    <Setter Property="Foreground" Value="#111827" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="#FFD400" />
+    <Setter Property="BorderBrush" Value="#121212" />
+    <Setter Property="Foreground" Value="#121212" />
   </Style>
   <Style Selector="Button.round:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#FFFFFFFF" />
+    <Setter Property="Background" Value="#FFFFFF" />
+    <Setter Property="BorderBrush" Value="#121212" />
   </Style>
   <Style Selector="Button.round Path.icon">
-    <Setter Property="Stroke" Value="#111827" />
+    <Setter Property="Stroke" Value="#121212" />
   </Style>
-  <Style Selector="Button.round:pointerover Path.icon">
-    <Setter Property="Stroke" Value="#2563EB" />
+  <Style Selector="Button.round:pointerover">
+    <Setter Property="RenderTransform" Value="scale(1.15) rotate(-10deg)" />
   </Style>
   <Style Selector="Button.danger">
     <Setter Property="Background" Value="{StaticResource ErrorBrush}" />
     <Setter Property="Foreground" Value="White" />
   </Style>
   <Style Selector="Button.danger:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#B91C1C" />
+    <Setter Property="Background" Value="#C0141D" />
     <Setter Property="Foreground" Value="White" />
   </Style>
+  <!-- Temporizador en marcha: late -->
+  <Style Selector="Button.running">
+    <Style.Animations>
+      <Animation Duration="0:0:0.6" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.7" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
 
-  <!-- Tarjetas de ajustes -->
+  <!-- Campos de texto y listas con contorno -->
+  <Style Selector="TextBox, ComboBox">
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="6" />
+  </Style>
+  <Style Selector="TextBox /template/ Border#PART_BorderElement, ComboBox /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+  </Style>
+
+  <!-- ================================================================ Tarjetas -->
   <Style Selector="Border.panel">
     <Setter Property="Background" Value="{DynamicResource CardBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="Padding" Value="18" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadow}" />
   </Style>
-  <!-- Juego principal del backlog: borde con el color de la marca -->
+  <!-- Juego principal del backlog: borde con el degradado y ligeramente torcido -->
   <Style Selector="Border.panel.hero">
     <Setter Property="BorderBrush" Value="{StaticResource BrandGradient}" />
-    <Setter Property="BorderThickness" Value="2" />
-    <Setter Property="BoxShadow" Value="0 8 28 0 #305B5BEF" />
+    <Setter Property="BorderThickness" Value="4" />
+    <Setter Property="RenderTransform" Value="rotate(-0.6deg)" />
   </Style>
 
-  <!-- Al cambiar de página: entra deslizándose -->
+  <!-- Salpicaduras de pintura del fondo -->
+  <Style Selector="Path.splat">
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Path.splat.drift">
+    <Style.Animations>
+      <Animation Duration="0:0:9" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="-4" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="5" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- ================================================================ Animaciones -->
+  <!-- Al cambiar de página: entra de lado, como un patinador -->
   <Style Selector=":is(Control).page[IsVisible=True]">
     <Style.Animations>
-      <Animation Duration="0:0:0.28" Easing="CubicEaseOut">
+      <Animation Duration="0:0:0.35" Easing="BackEaseOut">
         <KeyFrame Cue="0%">
           <Setter Property="Opacity" Value="0" />
-          <Setter Property="TranslateTransform.Y" Value="14" />
+          <Setter Property="TranslateTransform.X" Value="-40" />
+          <Setter Property="SkewTransform.AngleX" Value="-8" />
         </KeyFrame>
         <KeyFrame Cue="100%">
           <Setter Property="Opacity" Value="1" />
-          <Setter Property="TranslateTransform.Y" Value="0" />
+          <Setter Property="TranslateTransform.X" Value="0" />
+          <Setter Property="SkewTransform.AngleX" Value="0" />
         </KeyFrame>
       </Animation>
     </Style.Animations>
   </Style>
 
-  <!-- Barras de progreso redondeadas que se llenan poco a poco -->
+  <!-- Barras de progreso gruesas, con contorno, que se llenan poco a poco -->
   <Style Selector="ProgressBar">
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
     <Setter Property="Transitions">
       <Transitions>
-        <DoubleTransition Property="Value" Duration="0:0:0.6" Easing="CubicEaseOut" />
+        <DoubleTransition Property="Value" Duration="0:0:0.7" Easing="BackEaseOut" />
       </Transitions>
     </Setter>
   </Style>
 
-  <!-- Iconos animados -->
   <Style Selector="Path.icon.float">
     <Style.Animations>
-      <Animation Duration="0:0:1.8" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-        <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="0" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="-6" /></KeyFrame>
+      <Animation Duration="0:0:1.4" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="TranslateTransform.Y" Value="0" /><Setter Property="RotateTransform.Angle" Value="-6" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="TranslateTransform.Y" Value="-8" /><Setter Property="RotateTransform.Angle" Value="6" /></KeyFrame>
       </Animation>
     </Style.Animations>
   </Style>
   <Style Selector="Border.syncing[IsVisible=True] Path.icon.spin">
     <Style.Animations>
-      <Animation Duration="0:0:1" IterationCount="Infinite">
+      <Animation Duration="0:0:0.8" IterationCount="Infinite">
         <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
         <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360" /></KeyFrame>
       </Animation>
@@ -215,33 +332,36 @@
   </Style>
   <Style Selector="Path.icon.wiggle">
     <Style.Animations>
-      <Animation Duration="0:0:3" IterationCount="Infinite" Easing="SineEaseInOut">
+      <Animation Duration="0:0:2.5" IterationCount="Infinite" Easing="SineEaseInOut">
         <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
-        <KeyFrame Cue="84%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
-        <KeyFrame Cue="88%"><Setter Property="RotateTransform.Angle" Value="-14" /></KeyFrame>
-        <KeyFrame Cue="92%"><Setter Property="RotateTransform.Angle" Value="12" /></KeyFrame>
-        <KeyFrame Cue="96%"><Setter Property="RotateTransform.Angle" Value="-6" /></KeyFrame>
+        <KeyFrame Cue="80%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
+        <KeyFrame Cue="85%"><Setter Property="RotateTransform.Angle" Value="-18" /></KeyFrame>
+        <KeyFrame Cue="90%"><Setter Property="RotateTransform.Angle" Value="16" /></KeyFrame>
+        <KeyFrame Cue="95%"><Setter Property="RotateTransform.Angle" Value="-8" /></KeyFrame>
         <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="0" /></KeyFrame>
       </Animation>
     </Style.Animations>
   </Style>
 
-  <!-- Tarjeta de juego: la portada se eleva y aparecen las acciones al pasar el ratón -->
+  <!-- ================================================================ Tarjeta de juego -->
+  <!-- Aparece de un salto; al pasar el ratón la portada se tuerce como una pegatina -->
   <Style Selector="Border.gameCard">
-    <Setter Property="Width" Value="168" />
-    <Setter Property="Margin" Value="8" />
+    <Setter Property="Width" Value="172" />
+    <Setter Property="Margin" Value="10" />
     <Setter Property="Background" Value="Transparent" />
     <Style.Animations>
-      <Animation Duration="0:0:0.35" Easing="BackEaseOut">
+      <Animation Duration="0:0:0.45" Easing="BackEaseOut">
         <KeyFrame Cue="0%">
           <Setter Property="Opacity" Value="0" />
-          <Setter Property="ScaleTransform.ScaleX" Value="0.9" />
-          <Setter Property="ScaleTransform.ScaleY" Value="0.9" />
+          <Setter Property="ScaleTransform.ScaleX" Value="0.6" />
+          <Setter Property="ScaleTransform.ScaleY" Value="0.6" />
+          <Setter Property="RotateTransform.Angle" Value="-12" />
         </KeyFrame>
         <KeyFrame Cue="100%">
           <Setter Property="Opacity" Value="1" />
           <Setter Property="ScaleTransform.ScaleX" Value="1" />
           <Setter Property="ScaleTransform.ScaleY" Value="1" />
+          <Setter Property="RotateTransform.Angle" Value="0" />
         </KeyFrame>
       </Animation>
     </Style.Animations>
@@ -249,50 +369,63 @@
   <Style Selector="Border.cover">
     <Setter Property="Width" Value="168" />
     <Setter Property="Height" Value="224" />
-    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="CornerRadius" Value="10" />
     <Setter Property="ClipToBounds" Value="True" />
     <Setter Property="Background" Value="{DynamicResource PlaceholderBrush}" />
-    <Setter Property="BoxShadow" Value="0 2 6 0 #26000000" />
+    <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+    <Setter Property="BorderThickness" Value="3" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadow}" />
     <Setter Property="RenderTransform" Value="none" />
     <Setter Property="Transitions">
       <Transitions>
-        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2" Easing="CubicEaseOut" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="BackEaseOut" />
         <BoxShadowsTransition Property="BoxShadow" Duration="0:0:0.2" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Border.gameCard:pointerover Border.cover">
-    <Setter Property="RenderTransform" Value="translateY(-6px) scale(1.03)" />
-    <Setter Property="BoxShadow" Value="0 14 30 0 #4D000000" />
+    <Setter Property="RenderTransform" Value="translateY(-8px) rotate(-3deg) scale(1.05)" />
+    <Setter Property="BoxShadow" Value="9 11 0 0 #000000" />
+  </Style>
+  <Style Selector="Border.gameCard TextBlock.cardName">
+    <Setter Property="FontWeight" Value="Black" />
+    <Setter Property="FontStyle" Value="Italic" />
+    <Setter Property="FontSize" Value="14" />
   </Style>
   <Style Selector="Border.coverActions">
     <Setter Property="Opacity" Value="0" />
+    <Setter Property="RenderTransform" Value="translateY(12px)" />
     <Setter Property="Transitions">
       <Transitions>
         <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.25" Easing="BackEaseOut" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Border.gameCard:pointerover Border.coverActions">
     <Setter Property="Opacity" Value="1" />
+    <Setter Property="RenderTransform" Value="none" />
   </Style>
 
-  <!-- Distintivo de estado sobre la portada -->
+  <!-- Distintivo de estado: pegatina torcida con letras de bloque -->
   <Style Selector="Border.badge">
-    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="CornerRadius" Value="3" />
     <Setter Property="Padding" Value="8,4" />
     <Setter Property="Background" Value="{StaticResource NeutralBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource InkBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="2 2 0 0 #121212" />
   </Style>
   <Style Selector="Border.badge TextBlock">
-    <Setter Property="FontSize" Value="11" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontFamily" Value="{StaticResource BlockFont}" />
+    <Setter Property="FontSize" Value="10" />
     <Setter Property="Foreground" Value="White" />
   </Style>
   <Style Selector="Border.badge Path.icon">
     <Setter Property="Stroke" Value="White" />
     <Setter Property="Width" Value="11" />
     <Setter Property="Height" Value="11" />
-    <Setter Property="StrokeThickness" Value="2.5" />
+    <Setter Property="StrokeThickness" Value="3" />
   </Style>
   <Style Selector="Border.badge.ok">
     <Setter Property="Background" Value="{StaticResource OkBrush}" />
@@ -300,47 +433,56 @@
   <Style Selector="Border.badge.warn">
     <Setter Property="Background" Value="{StaticResource WarnBrush}" />
   </Style>
-  <Style Selector="Border.badge.warn, Border.badge.pending">
-    <Style.Animations>
-      <Animation Duration="0:0:0.9" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
-        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
-        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.65" /></KeyFrame>
-      </Animation>
-    </Style.Animations>
-  </Style>
   <Style Selector="Border.badge.pending">
-    <Setter Property="Background" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="Background" Value="#1D4DFF" />
   </Style>
   <Style Selector="Border.badge.error">
     <Setter Property="Background" Value="{StaticResource ErrorBrush}" />
   </Style>
+  <!-- Los que piden atención botan -->
+  <Style Selector="Border.badge.warn, Border.badge.pending, Border.badge.error">
+    <Style.Animations>
+      <Animation Duration="0:0:0.5" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="-6" /><Setter Property="ScaleTransform.ScaleX" Value="1" /><Setter Property="ScaleTransform.ScaleY" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="2" /><Setter Property="ScaleTransform.ScaleX" Value="1.08" /><Setter Property="ScaleTransform.ScaleY" Value="1.08" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
 
   <!-- Punto de estado (Drive / servicio) -->
   <Style Selector="Ellipse.dot">
-    <Setter Property="Width" Value="8" />
-    <Setter Property="Height" Value="8" />
+    <Setter Property="Width" Value="10" />
+    <Setter Property="Height" Value="10" />
     <Setter Property="Fill" Value="{StaticResource NeutralBrush}" />
+    <Setter Property="Stroke" Value="{StaticResource InkBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Ellipse.dot.on">
     <Setter Property="Fill" Value="{StaticResource OkBrush}" />
+    <Style.Animations>
+      <Animation Duration="0:0:1" IterationCount="Infinite" PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="0.55" /></KeyFrame>
+      </Animation>
+    </Style.Animations>
   </Style>
 
-  <!-- Aviso destacado (p. ej. falta configurar) -->
+  <!-- Aviso destacado: cae desde arriba -->
   <Style Selector="Border.banner">
     <Setter Property="Background" Value="{DynamicResource BannerBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BannerBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="BorderThickness" Value="2.5" />
+    <Setter Property="CornerRadius" Value="8" />
     <Setter Property="Padding" Value="16,12" />
+    <Setter Property="BoxShadow" Value="{DynamicResource HardShadowSmall}" />
   </Style>
-  <!-- Avisos: entran desde arriba -->
   <Style Selector="Border.banner[IsVisible=True]">
     <Style.Animations>
-      <Animation Duration="0:0:0.3" Easing="CubicEaseOut">
+      <Animation Duration="0:0:0.4" Easing="BounceEaseOut">
         <KeyFrame Cue="0%">
           <Setter Property="Opacity" Value="0" />
-          <Setter Property="TranslateTransform.Y" Value="-10" />
+          <Setter Property="TranslateTransform.Y" Value="-24" />
         </KeyFrame>
         <KeyFrame Cue="100%">
           <Setter Property="Opacity" Value="1" />

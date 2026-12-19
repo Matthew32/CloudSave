@@ -463,5 +463,8 @@
   "RetroAchievements ha devuelto una respuesta que no se entiende.": "RetroAchievements から読み取れない応答が返されました。",
   "RetroAchievements ha respondido con un error ({0}).": "RetroAchievements がエラーを返しました({0})。",
   "RetroAchievements no acepta tu usuario o tu clave. Revísalos en Ajustes.": "RetroAchievements がユーザー名またはキーを受け付けません。設定で確認してください。",
-  "RetroAchievements no conoce ese juego. Revisa su número.": "RetroAchievements はそのゲームを知りません。番号を確認してください。"
+  "RetroAchievements no conoce ese juego. Revisa su número.": "RetroAchievements はそのゲームを知りません。番号を確認してください。",
+  "Modo día": "デイモード",
+  "Modo noche": "ナイトモード",
+  "Cambia entre el tema claro y el oscuro": "ライトテーマとダークテーマを切り替えます"
 }

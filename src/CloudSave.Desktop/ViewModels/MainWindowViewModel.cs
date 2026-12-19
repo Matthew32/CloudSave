@@ -53,6 +53,9 @@ public partial class MainWindowViewModel : ObservableObject
         _languageIndex = Array.IndexOf(LanguageCodes, ui.Language) is var i and >= 0 ? i : 0;
         _checkForUpdates = ui.CheckForUpdates;
         ApplyTheme(ui.Theme);
+        // Con «Según el sistema», el botón día/noche sigue al tema del sistema
+        if (Application.Current is { } app)
+            app.ActualThemeVariantChanged += (_, _) => ThemeShown();
         _catalog = EmulatorCatalog.Load(options.Emulators);
         Backlog = new BacklogViewModel(BacklogService.DefaultFile(options.Backlog), covers, () => _catalog, _ra, dialogs);
         _raUser = _ra.Account?.User ?? "";
@@ -301,7 +304,23 @@ public partial class MainWindowViewModel : ObservableObject
         ApplyTheme(value);
         _ui.Theme = value;
         _ui.Save();
+        ThemeShown();
     }
+
+    private void ThemeShown()
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(ThemeToggleText));
+    }
+
+    /// <summary>El tema que se ve ahora es el oscuro (elegido o el del sistema).</summary>
+    public bool IsDarkTheme => Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
+
+    public string ThemeToggleText => IsDarkTheme ? L.T("Modo día") : L.T("Modo noche");
+
+    /// <summary>Botón día/noche: pasa al tema contrario del que se ve.</summary>
+    [RelayCommand]
+    private void ToggleTheme() => ThemeIndex = IsDarkTheme ? 1 : 2;
 
     private static void ApplyTheme(int index)
     {
